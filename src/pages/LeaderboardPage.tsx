@@ -241,8 +241,7 @@ export default function LeaderboardPage() {
   return (
     <div
       className="relative h-full flex flex-col overflow-hidden transition-colors duration-200
-                 bg-(--bg-secondary) border-t border-(--border-primary)
-                 dark:border-(--dk-border)"
+                 bg-(--bg-secondary)"
     >
       {/* Ambient Radial Podium Spotlight */}
       <div

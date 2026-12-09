@@ -67,8 +67,7 @@ export default function ProblemPage() {
   return (
     <div
       className="relative lg:h-full min-h-0 flex flex-col overflow-hidden transition-colors duration-200
-                        bg-(--bg-secondary) border-t border-(--border-primary)
-                        dark:border-(--dk-border)"
+                        bg-(--bg-secondary)"
     >
       <LanguagePickerModal
         isOpen={showLangModal}

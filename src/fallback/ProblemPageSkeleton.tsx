@@ -215,8 +215,7 @@ export default function ProblemPageSkeleton() {
   return (
     <div
       className="relative h-full flex flex-col overflow-hidden transition-colors duration-200
-                    bg-(--bg-secondary) border-t border-(--border-primary)
-                    dark:border-(--dk-border)"
+                    bg-(--bg-secondary)"
     >
       <div className="relative z-10 px-4 w-full sm:px-6 lg:px-6 py-8 flex-1 overflow-hidden">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-0 h-full">
