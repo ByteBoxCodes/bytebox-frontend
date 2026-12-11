@@ -12,7 +12,7 @@ export default function RewardsPreview() {
 
   const itemVariants = {
     hidden: { opacity: 0, scale: 0.9, y: 20 },
-    show: { opacity: 1, scale: 1, y: 0, transition: { type: "spring", stiffness: 200 } },
+    show: { opacity: 1, scale: 1, y: 0, transition: { type: "spring" as const, stiffness: 200 } },
   };
 
   const levels = [
@@ -67,7 +67,7 @@ export default function RewardsPreview() {
           <div className="absolute left-8 top-10 bottom-10 w-0.5 bg-gradient-to-b from-gray-500/20 via-purple-500/50 to-pink-500/20" />
 
           <div className="space-y-6 relative z-10">
-            {levels.map((level, idx) => (
+            {levels.map((level) => (
               <motion.div 
                 key={level.title}
                 variants={itemVariants}

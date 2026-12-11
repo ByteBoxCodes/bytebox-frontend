@@ -1,9 +1,26 @@
 import { motion } from "framer-motion";
 import { Check, X, Trophy, Rocket, Sparkles, Gift, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
-import React from "react";
+import type { ReactNode } from "react";
 
-const plans = [
+interface PlanFeature {
+  text: ReactNode;
+  included: boolean;
+  customIcon?: ReactNode;
+  separator?: boolean;
+}
+
+interface Plan {
+  name: string;
+  price: string;
+  period: string;
+  icon: ReactNode;
+  features: PlanFeature[];
+  isPopular: boolean;
+  buttonText: string;
+}
+
+const plans: Plan[] = [
   {
     name: "Basic",
     price: "Free",

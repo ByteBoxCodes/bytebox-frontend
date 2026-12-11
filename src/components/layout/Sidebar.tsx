@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -119,6 +120,7 @@ export default function Sidebar({
   isMobileOpen,
   onCloseMobile,
 }: SidebarProps) {
+  const [isHovered, setIsHovered] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -205,7 +207,7 @@ export default function Sidebar({
                 (collapsed ? (
                   <div className="mx-2 my-2 h-px bg-(--border-primary) dark:bg-(--dk-border)" />
                 ) : (
-                  <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-(--text-tertiary)">
+                  <p className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-(--text-tertiary) whitespace-nowrap">
                     {section.title}
                   </p>
                 ))}
@@ -305,15 +307,21 @@ export default function Sidebar({
     </div>
   );
 
+  const effectiveCollapsed = isCollapsed && !isHovered;
+
   return (
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 h-full border-r border-(--border-primary) dark:border-(--dk-border) transition-all duration-200 z-40 ${
-          isCollapsed ? "w-[68px]" : "w-60"
+        onMouseEnter={() => {
+          if (isCollapsed) setIsHovered(true);
+        }}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`hidden md:flex flex-col shrink-0 h-full overflow-hidden border-r border-(--border-primary) dark:border-(--dk-border) transition-[width] duration-300 ease-in-out z-40 ${
+          effectiveCollapsed ? "w-[68px]" : "w-60"
         }`}
       >
-        {renderSidebarContent(isCollapsed, false)}
+        {renderSidebarContent(effectiveCollapsed, false)}
       </aside>
 
       {/* Mobile Slide-Over Drawer */}

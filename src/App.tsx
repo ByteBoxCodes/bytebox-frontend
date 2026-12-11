@@ -8,7 +8,8 @@ const SIDEBAR_COLLAPSED_KEY = "bytebox_sidebar_collapsed";
 
 function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
+    const stored = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    return stored === null ? true : stored === "true";
   });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
