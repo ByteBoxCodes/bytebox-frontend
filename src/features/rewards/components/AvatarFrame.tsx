@@ -2,80 +2,78 @@ import React from "react";
 import { User } from "lucide-react";
 
 // ─── Basic Avatar Frame ─────────────────────────────────────────
-// A stylish static border around an avatar placeholder
-const BasicAvatarFrame: React.FC<{ className?: string; children?: React.ReactNode }> = ({ className, children }) => (
-  <div className={`relative inline-flex items-center justify-center ${className ?? ""}`}>
-    {/* Static gradient ring */}
-    <div className="absolute inset-0 rounded-full bg-linear-to-br from-pink-500 to-violet-500 p-[3px]">
-      <div className="w-full h-full rounded-full bg-card" />
+const BasicAvatarFrame: React.FC<{
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ className, children }) => (
+  <div
+    className={`relative inline-flex items-center justify-center ${className ?? ""}`}
+  >
+    <div className="absolute inset-0 rounded-full bg-linear-to-br from-rose-500 via-pink-500 to-violet-500 p-[2.5px] shadow-md shadow-pink-500/15">
+      <div className="w-full h-full rounded-full bg-[#141418]" />
     </div>
 
-    {/* Avatar placeholder or children */}
-    <div className="relative z-10 w-16 h-16 rounded-full bg-linear-to-br from-pink-500/15 to-violet-500/15 flex items-center justify-center ring-[3px] ring-transparent">
+    <div className="relative z-10 w-16 h-16 rounded-full flex items-center justify-center p-[3px]">
       {children ? (
         children
       ) : (
-        <div className="w-[52px] h-[52px] rounded-full bg-card flex items-center justify-center">
-          <User className="w-6 h-6 text-pink-400/70" />
+        <div className="w-full h-full rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center">
+          <User className="w-6 h-6 text-pink-300/80" />
         </div>
       )}
     </div>
-
-    {/* Decorative corner dots */}
-    <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-pink-500 shadow-sm shadow-pink-500/50" />
-    <div className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 rounded-full bg-violet-500 shadow-sm shadow-violet-500/50" />
   </div>
 );
 
 // ─── Pro Animated Avatar Frame ──────────────────────────────────
-// Spinning gradient border with glow
-const ProAvatarFrame: React.FC<{ className?: string; children?: React.ReactNode }> = ({ className, children }) => (
-  <div className={`relative inline-flex items-center justify-center ${className ?? ""}`}>
-    {/* Outer glow — beam sweep */}
+const ProAvatarFrame: React.FC<{
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ className, children }) => (
+  <div
+    className={`relative inline-flex items-center justify-center ${className ?? ""}`}
+  >
     <div
-      className="absolute inset-[-4px] rounded-full blur-[5px]"
+      className="absolute inset-[-3px] rounded-full blur-[5px] opacity-65"
       style={{
         background:
           "conic-gradient(from var(--badge-angle, 0deg), #ec4899 0%, #8b5cf6 25%, transparent 50%, #ec4899 75%, #8b5cf6 100%)",
-        animation: "badge-spin 2s linear infinite",
+        animation: "badge-spin 3.5s linear infinite",
       }}
     />
-    {/* Solid animated border */}
     <div
-      className="absolute inset-[-2px] rounded-full"
+      className="absolute inset-[-1.5px] rounded-full"
       style={{
         background:
           "conic-gradient(from var(--badge-angle, 0deg), #ec4899 0%, #8b5cf6 25%, transparent 50%, #ec4899 75%, #8b5cf6 100%)",
-        animation: "badge-spin 2s linear infinite",
+        animation: "badge-spin 3.5s linear infinite",
       }}
     />
 
-    {/* Avatar placeholder or children */}
-    <div className="relative z-10 w-16 h-16 rounded-full bg-linear-to-br from-slate-900 to-slate-800 flex items-center justify-center">
+    <div className="relative z-10 w-16 h-16 rounded-full bg-[#141418] flex items-center justify-center p-[3px]">
       {children ? (
         children
       ) : (
-        <div className="w-[52px] h-[52px] rounded-full bg-linear-to-br from-slate-800 to-slate-900 flex items-center justify-center">
-          <User className="w-6 h-6 text-pink-300/80 animate-pulse" />
+        <div className="w-full h-full rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center">
+          <User className="w-6 h-6 text-violet-300/90" />
         </div>
       )}
     </div>
-
-    {/* Decorative corner dots with pulse */}
-    <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-pink-500 shadow-sm shadow-pink-500/50 animate-pulse" />
-    <div className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 rounded-full bg-violet-500 shadow-sm shadow-violet-500/50 animate-pulse" style={{ animationDelay: "0.5s" }} />
   </div>
 );
 
-// Icon-compatible wrappers
-export const AvatarFrameIcon: React.FC<{ className?: string; children?: React.ReactNode }> = ({
-  className,
-  children,
-}) => <BasicAvatarFrame className={className}>{children}</BasicAvatarFrame>;
+export const AvatarFrameIcon: React.FC<{
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ className, children }) => (
+  <BasicAvatarFrame className={className}>{children}</BasicAvatarFrame>
+);
 
-export const AvatarFrameProIcon: React.FC<{ className?: string; children?: React.ReactNode }> = ({
-  className,
-  children,
-}) => <ProAvatarFrame className={className}>{children}</ProAvatarFrame>;
+export const AvatarFrameProIcon: React.FC<{
+  className?: string;
+  children?: React.ReactNode;
+}> = ({ className, children }) => (
+  <ProAvatarFrame className={className}>{children}</ProAvatarFrame>
+);
 
 export default BasicAvatarFrame;
