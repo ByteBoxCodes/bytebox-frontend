@@ -139,17 +139,19 @@ function CompactTierSlot({
                   : "bg-muted dark:bg-white/[0.06] border-border text-foreground"
           }`}
         >
-          {milestoneReward ? (
-            milestoneReward.type === "title" ? (
-              <div className="scale-[0.42] flex items-center justify-center pointer-events-none">
-                <milestoneReward.icon className="" />
-              </div>
+          <div className="w-full h-full overflow-hidden rounded-lg flex items-center justify-center">
+            {milestoneReward ? (
+              milestoneReward.type === "title" ? (
+                <div className="scale-[0.26] flex items-center justify-center pointer-events-none">
+                  <milestoneReward.icon className="" />
+                </div>
+              ) : (
+                <milestoneReward.icon className="w-4 h-4" />
+              )
             ) : (
-              <milestoneReward.icon className="w-4 h-4" />
-            )
-          ) : (
-            renderFallbackIcon(tag)
-          )}
+              renderFallbackIcon(tag)
+            )}
+          </div>
 
           {lockedByPass && (
             <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center">

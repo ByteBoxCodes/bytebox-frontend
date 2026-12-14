@@ -10,4 +10,5 @@ export interface IUserReward {
   eligible: boolean;
   claimed: boolean;
   equipped: boolean;
+  premiumRequired?: boolean;
 }

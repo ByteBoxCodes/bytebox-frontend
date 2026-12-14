@@ -101,11 +101,11 @@ export const HexBadge: React.FC<HexBadgeProps> = ({
 
   return (
     <div
-      className={`relative inline-flex select-none transition-transform duration-200 hover:scale-[1.02] ${className}`}
+      className={`relative inline-flex max-w-full select-none transition-transform duration-200 hover:scale-[1.02] ${className}`}
     >
       {/* Chamfered Hexagonal Bevel Border (animated highlight sweep when animated=true) */}
       <div
-        className="p-[1.5px] relative overflow-hidden"
+        className="p-[1.5px] relative max-w-full overflow-hidden"
         style={{
           clipPath: HEX_CLIP,
           background: animated ? s.animatedBorderGradient : s.borderGradient,
@@ -114,7 +114,7 @@ export const HexBadge: React.FC<HexBadgeProps> = ({
       >
         {/* Clean Uniform Dark Surface */}
         <div
-          className="relative flex items-center gap-2 px-4.5 py-2"
+          className="relative flex max-w-full items-center gap-2 px-4.5 py-2"
           style={{
             clipPath: HEX_CLIP,
             background: INNER_SURFACE,
@@ -122,7 +122,7 @@ export const HexBadge: React.FC<HexBadgeProps> = ({
         >
           <Icon className={`w-4 h-4 shrink-0 ${s.iconColor}`} />
           <span
-            className={`text-[13px] font-bold tracking-wide antialiased whitespace-nowrap ${s.textColor}`}
+            className={`truncate text-[13px] font-bold tracking-wide antialiased ${s.textColor}`}
           >
             {label}
           </span>
