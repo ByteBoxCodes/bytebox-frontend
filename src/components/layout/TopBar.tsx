@@ -55,22 +55,20 @@ export default function TopBar({
   }, []);
 
   return (
-    <header className="h-14 shrink-0 px-3 sm:px-6 flex items-center justify-between gap-3 bg-(--bg-secondary) border-b border-(--border-primary) dark:border-(--dk-border) transition-colors duration-200 z-30">
+    <header className="h-14 shrink-0 px-4 sm:px-6 flex items-center justify-between gap-4 bg-(--bg-secondary)/95 backdrop-blur-md border-b border-(--border-primary) dark:border-(--dk-border) transition-colors duration-200 z-30">
       <SearchModal open={showSearchModal} onOpenChange={setShowSearchModal} />
 
-      {/* Left Controls: Sidebar Toggle + Search */}
-      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        {/* Mobile Drawer Button */}
+      {/* Left Controls: Sidebar Toggle + Command Search */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileSidebar}
           aria-label="Open navigation menu"
           className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-(--border-primary) dark:border-white/10 text-(--text-primary) dark:text-white hover:bg-(--bg-tertiary) dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-4.5 h-4.5" />
         </button>
 
-        {/* Desktop Sidebar Collapse Toggle */}
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -85,23 +83,29 @@ export default function TopBar({
           )}
         </button>
 
-        {/* Search Trigger */}
         <button
           type="button"
           onClick={() => setShowSearchModal(true)}
-          className="flex items-center gap-2.5 h-8 sm:h-9 px-3 sm:w-56 md:w-64 rounded-full bg-(--bg-primary) dark:bg-white/[0.04] border border-(--border-primary) dark:border-white/10 text-xs sm:text-sm text-(--text-tertiary) hover:text-(--text-primary) hover:border-(--text-tertiary)/50 transition-colors cursor-pointer"
+          className="group flex items-center justify-between gap-3 h-9 px-3 sm:w-64 md:w-72 rounded-xl bg-(--bg-primary) dark:bg-white/[0.04] border border-(--border-primary) dark:border-white/10 text-xs text-(--text-tertiary) hover:text-(--text-primary) hover:border-(--text-tertiary)/40 transition-all cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate hidden sm:inline">Search (⌘K)...</span>
-          <span className="sm:hidden">Search</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <Search className="w-3.5 h-3.5 shrink-0 text-(--text-tertiary) group-hover:text-(--text-primary) transition-colors" />
+            <span className="truncate hidden sm:inline">
+              Search problems...
+            </span>
+            <span className="sm:hidden">Search</span>
+          </span>
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-(--bg-tertiary) dark:bg-white/[0.07] text-(--text-secondary) border border-(--border-primary) dark:border-white/10">
+            ⌘K
+          </kbd>
         </button>
       </div>
 
-      {/* Right Controls: PRO/Rewards CTA, Streak, Theme Toggle, Profile */}
-      <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+      {/* Right Controls: Pass CTA, Streak, Theme Toggle, Profile */}
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
         <Link
           to={isPremium ? "/byte-pass" : "/pricing"}
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-orange-500/35 bg-orange-500/10 text-orange-600 dark:text-orange-300 hover:bg-orange-500/20 transition-colors"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-orange-500/30 bg-orange-500/10 text-orange-600 dark:text-orange-300 hover:bg-orange-500/18 transition-colors"
         >
           {isPremium ? (
             <>
@@ -120,20 +124,20 @@ export default function TopBar({
         {token && isLoading ? (
           <HeaderProfileSkeleton />
         ) : token && user ? (
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Streak Dropdown */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-1.5 px-2 py-1.5 text-(--text-secondary) hover:text-(--text-primary) dark:text-white/80 dark:hover:text-white hover:bg-(--bg-tertiary) rounded-full transition-colors outline-none cursor-pointer">
-                  <div className="relative flex items-center justify-center">
-                    <Flame
-                      className="size-4 text-orange-500 fill-orange-500 origin-bottom"
-                      style={{
-                        animation: "fire-grow 1.5s ease-in-out infinite",
-                      }}
-                    />
-                  </div>
-                  <span className="text-sm font-bold text-(--text-primary) dark:text-white">
+                <button
+                  aria-label="Current streak"
+                  className="flex items-center gap-1.5 h-8 px-2.5 text-(--text-secondary) hover:text-(--text-primary) dark:text-white/80 dark:hover:text-white hover:bg-(--bg-tertiary) dark:hover:bg-white/[0.06] rounded-lg transition-colors outline-none cursor-pointer"
+                >
+                  <Flame
+                    className="size-4 text-orange-500 fill-orange-500 origin-bottom"
+                    style={{
+                      animation: "fire-grow 1.5s ease-in-out infinite",
+                    }}
+                  />
+                  <span className="text-xs sm:text-sm font-bold tabular-nums text-(--text-primary) dark:text-white">
                     {user?.currentStreak || 0}
                   </span>
                 </button>
@@ -158,7 +162,7 @@ export default function TopBar({
                         Current Streak
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-foreground">
+                    <span className="text-xs font-bold tabular-nums text-foreground">
                       {user?.currentStreak || 0}
                     </span>
                   </div>
@@ -171,7 +175,7 @@ export default function TopBar({
                         Longest Streak
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-foreground">
+                    <span className="text-xs font-bold tabular-nums text-foreground">
                       {user?.maxStreak || 0}
                     </span>
                   </div>
@@ -189,6 +193,8 @@ export default function TopBar({
               <ThemeToggle />
             </div>
 
+            <div className="hidden sm:block w-px h-5 bg-(--border-primary) dark:bg-white/10 mx-0.5" />
+
             <ProfileDropdown
               name={user.name}
               email={user.email}
@@ -198,19 +204,20 @@ export default function TopBar({
             />
           </div>
         ) : (
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="scale-90 flex items-center">
               <ThemeToggle />
             </div>
+            <div className="hidden sm:block w-px h-5 bg-(--border-primary) dark:bg-white/10 mx-0.5" />
             <Link
               to="/login"
-              className="text-xs sm:text-sm font-medium text-(--text-primary) dark:text-white/80 hover:text-(--btn-primary-bg) dark:hover:text-white transition-colors px-2 py-1"
+              className="text-xs sm:text-sm font-medium text-(--text-primary) dark:text-white/80 hover:text-(--btn-primary-bg) dark:hover:text-white transition-colors px-2.5 py-1.5 rounded-lg hover:bg-(--bg-tertiary) dark:hover:bg-white/[0.06]"
             >
               Login
             </Link>
             <Link
               to="/signup"
-              className="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-full text-(--text-primary) dark:text-white bg-transparent border border-(--text-primary) dark:border-white/30 hover:bg-(--btn-primary-bg) hover:text-(--text-inverse) transition-colors"
+              className="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-xl text-white bg-orange-500 hover:bg-orange-600 transition-colors shadow-xs"
             >
               Sign Up
             </Link>

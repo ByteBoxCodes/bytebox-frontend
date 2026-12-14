@@ -228,96 +228,97 @@ export default function QuestMapLevel({
   );
 
   return (
-    <section id={`quest-level-${topic.id}`} className="relative scroll-mt-24">
-      {/* Level Chapter Divider Banner */}
-      <div className="sticky top-0 z-20 border-y border-(--border-primary) dark:border-white/10 bg-(--bg-secondary)/90 dark:bg-[#161618]/90 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => setIsExpanded((prev) => !prev)}
-          className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4 text-left cursor-pointer group"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
-                isLevelCleared
-                  ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-500"
-                  : isActiveLevel
-                    ? "bg-orange-500/15 border-orange-500/40 text-orange-500"
-                    : "bg-(--bg-tertiary) dark:bg-white/[0.05] border-(--border-primary) dark:border-white/10 text-(--text-secondary)"
-              }`}
-            >
-              {isLevelCleared ? (
-                <Trophy className="w-4 h-4" />
-              ) : (
-                getTopicIcon(topic.name)
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
-                    isLevelCleared
-                      ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
-                      : isActiveLevel
-                        ? "bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-400"
-                        : "bg-muted/70 border-border text-muted-foreground"
-                  }`}
-                >
-                  Level {String(levelNumber).padStart(2, "0")}
-                </span>
-
-                <h2 className="text-sm sm:text-base font-bold text-foreground truncate capitalize">
-                  {topic.name}
-                </h2>
-
-                {isLevelCleared && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    <Sparkles className="w-3 h-3" />
-                    Cleared
-                  </span>
-                )}
-              </div>
-
-              {topic.description && (
-                <p className="text-xs text-muted-foreground truncate max-w-xl mt-0.5">
-                  {topic.description}
-                </p>
-              )}
-            </div>
+    <section
+      id={`quest-level-${topic.id}`}
+      className="relative scroll-mt-4 rounded-2xl border border-(--border-primary) dark:border-white/10 bg-card/85 dark:bg-[#151518]/90 backdrop-blur-sm overflow-hidden shadow-sm transition-colors"
+    >
+      {/* Level Chapter Header */}
+      <button
+        type="button"
+        onClick={() => setIsExpanded((prev) => !prev)}
+        className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4 text-left cursor-pointer group hover:bg-muted/35 dark:hover:bg-white/[0.025] transition-colors"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+              isLevelCleared
+                ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-500"
+                : isActiveLevel
+                  ? "bg-orange-500/15 border-orange-500/40 text-orange-500"
+                  : "bg-(--bg-tertiary) dark:bg-white/[0.05] border-(--border-primary) dark:border-white/10 text-(--text-secondary)"
+            }`}
+          >
+            {isLevelCleared ? (
+              <Trophy className="w-4 h-4" />
+            ) : (
+              getTopicIcon(topic.name)
+            )}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="hidden sm:flex items-center gap-2.5">
-              <div className="w-24 h-1.5 rounded-full bg-muted dark:bg-white/10 overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progressPercent}%` }}
-                  transition={{ duration: 0.6, ease: "easeOut" }}
-                  className={`h-full rounded-full ${
-                    isLevelCleared
-                      ? "bg-emerald-500"
-                      : "bg-linear-to-r from-orange-500 to-amber-400"
-                  }`}
-                />
-              </div>
-              <span className="text-xs font-bold tabular-nums text-muted-foreground">
-                {solvedCount}/{totalCount}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
+                  isLevelCleared
+                    ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                    : isActiveLevel
+                      ? "bg-orange-500/10 border-orange-500/30 text-orange-600 dark:text-orange-400"
+                      : "bg-muted/70 border-border text-muted-foreground"
+                }`}
+              >
+                Level {String(levelNumber).padStart(2, "0")}
               </span>
+
+              <h2 className="text-sm sm:text-base font-bold text-foreground truncate capitalize">
+                {topic.name}
+              </h2>
+
+              {isLevelCleared && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  <Sparkles className="w-3 h-3" />
+                  Cleared
+                </span>
+              )}
             </div>
 
-            <span className="sm:hidden text-xs font-bold tabular-nums text-muted-foreground">
+            {topic.description && (
+              <p className="text-xs text-muted-foreground truncate max-w-xl mt-0.5 leading-relaxed">
+                {topic.description}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-2.5">
+            <div className="w-24 h-1.5 rounded-full bg-muted dark:bg-white/10 overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${progressPercent}%` }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className={`h-full rounded-full ${
+                  isLevelCleared
+                    ? "bg-emerald-500"
+                    : "bg-linear-to-r from-orange-500 to-amber-400"
+                }`}
+              />
+            </div>
+            <span className="text-xs font-bold tabular-nums text-muted-foreground min-w-[38px] text-right">
               {solvedCount}/{totalCount}
             </span>
-
-            <ChevronDown
-              className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
-                isExpanded ? "rotate-180" : ""
-              }`}
-            />
           </div>
-        </button>
-      </div>
+
+          <span className="sm:hidden text-xs font-bold tabular-nums text-muted-foreground">
+            {solvedCount}/{totalCount}
+          </span>
+
+          <ChevronDown
+            className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${
+              isExpanded ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
 
       {/* Z-Shape Serpentine Flowchart */}
       <AnimatePresence initial={false}>
@@ -327,9 +328,9 @@ export default function QuestMapLevel({
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25 }}
-            className="overflow-hidden"
+            className="overflow-hidden border-t border-(--border-primary) dark:border-white/10 bg-(--bg-secondary)/60 dark:bg-black/20"
           >
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+            <div className="px-4 sm:px-6 py-7">
               {isLoading ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-2">
                   {[0, 1, 2].map((i) => (
