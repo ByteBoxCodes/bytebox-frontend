@@ -1,17 +1,26 @@
 import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import TopBar from "./components/layout/TopBar";
 import { cleanupExpiredStorage } from "./utils/storageCleanup";
 
-const SIDEBAR_COLLAPSED_KEY = "bytebox_sidebar_collapsed";
+function isCompactSidebarRoute(pathname: string): boolean {
+  return pathname === "/" || pathname.startsWith("/problem/");
+}
 
 function App() {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    const stored = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-    return stored === null ? true : stored === "true";
-  });
+  const location = useLocation();
+  const [manualOverride, setManualOverride] = useState<{
+    pathname: string;
+    collapsed: boolean;
+  } | null>(null);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const defaultCollapsed = isCompactSidebarRoute(location.pathname);
+  const isSidebarCollapsed =
+    manualOverride?.pathname === location.pathname
+      ? manualOverride.collapsed
+      : defaultCollapsed;
 
   // Clean up expired localStorage entries on app start
   useEffect(() => {
@@ -19,10 +28,9 @@ function App() {
   }, []);
 
   const handleToggleSidebar = () => {
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
-      return next;
+    setManualOverride({
+      pathname: location.pathname,
+      collapsed: !isSidebarCollapsed,
     });
   };
 
