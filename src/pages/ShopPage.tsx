@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -22,8 +22,16 @@ import deskMatImg from "@/assets/shop/desk-mat.jpg";
 import stickersImg from "@/assets/shop/stickers.jpg";
 import proPassImg from "@/assets/shop/pro-pass.jpg";
 
+import { RoyalGoldAvatarFrame } from "@/features/rewards/components/ExtraCollectibles";
+import { BinaryTitanIcon } from "@/features/rewards/components/LeetCodeStyleBadges";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
+import {
+  useGetMyRewards,
+  useMyShopData,
+  useRedeemShopItem,
+} from "@/hooks/useRewardHooks";
 import { isAuthenticated } from "@/utils/isAuthenticated";
+import type { IShopRedemptionRecord } from "@/types/rewards";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +47,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-type ShopCategory = "ALL" | "GIFT_CARD" | "COUPON" | "SWAG" | "PERK";
+type ShopCategory =
+  | "ALL"
+  | "COLLECTIBLE"
+  | "GIFT_CARD"
+  | "COUPON"
+  | "SWAG"
+  | "PERK";
 type SortOption = "featured" | "price-asc" | "price-desc";
 type ActiveTab = "catalog" | "history";
 
@@ -51,22 +65,47 @@ interface ShopItem {
   category: Exclude<ShopCategory, "ALL">;
   cost: number;
   badge?: string;
-  image: string;
+  image?: string;
+  PreviewIcon?: React.FC<{ className?: string }>;
   deliveryType: "Instant Code" | "Shipping" | "Account Perk";
 }
 
-interface RedeemedRecord {
-  id: string;
-  itemId: string;
-  title: string;
-  cost: number;
-  category: Exclude<ShopCategory, "ALL">;
-  redeemedAt: string;
-  code?: string;
-  status: "Code Ready" | "Processing" | "Activated";
-}
-
 const SHOP_ITEMS: ShopItem[] = [
+  {
+    id: "binary-titan",
+    title: "Binary Titan Crest",
+    subtitle: "Exclusive Animated Badge",
+    description:
+      "Unlock the molten-orange Binary Titan Crest medallion to showcase and equip on your ByteBox profile.",
+    category: "COLLECTIBLE",
+    cost: 280,
+    badge: "Badge",
+    PreviewIcon: BinaryTitanIcon,
+    deliveryType: "Account Perk",
+  },
+  {
+    id: "royal-gold-frame",
+    title: "Royal Gold Frame",
+    subtitle: "Exclusive Animated Avatar Ring",
+    description:
+      "Unlock the luxury Royal Gold halo frame crowned for your avatar on Profile & Leaderboard.",
+    category: "COLLECTIBLE",
+    cost: 620,
+    badge: "Frame",
+    PreviewIcon: RoyalGoldAvatarFrame,
+    deliveryType: "Account Perk",
+  },
+  {
+    id: "streak-restore-pack",
+    title: "Streak Restore Pack (2×)",
+    subtitle: "One-Time Streak Recovery",
+    description:
+      "Collect 2 Streak Restores to recover a lost coding streak whenever you miss a day.",
+    category: "PERK",
+    cost: 350,
+    image: proPassImg,
+    deliveryType: "Account Perk",
+  },
   {
     id: "amazon-500",
     title: "Amazon Gift Card ₹500",
@@ -193,51 +232,43 @@ const SHOP_ITEMS: ShopItem[] = [
     image: proPassImg,
     deliveryType: "Account Perk",
   },
-  {
-    id: "streak-shield",
-    title: "Streak Freeze Shield (2×)",
-    subtitle: "Streak Protection",
-    description:
-      "Protect your daily coding streak automatically if you miss a day.",
-    category: "PERK",
-    cost: 350,
-    image: proPassImg,
-    deliveryType: "Account Perk",
-  },
 ];
 
 const CATEGORIES: { key: ShopCategory; label: string }[] = [
   { key: "ALL", label: "All" },
+  { key: "COLLECTIBLE", label: "Collectibles" },
   { key: "GIFT_CARD", label: "Gift Cards" },
   { key: "COUPON", label: "Coupons" },
   { key: "SWAG", label: "Swag" },
   { key: "PERK", label: "Perks" },
 ];
 
-const STORAGE_KEY_PREFIX = "bytebox_shop_redemptions_";
-
-function generateSampleCode(itemId: string) {
-  const prefix = itemId.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, "X");
-  const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
-  return `BB-${prefix}-${rand}`;
-}
-
 export default function ShopPage() {
   const isAuth = isAuthenticated();
   const { data: profileData } = useGetHeaderProfile();
+  const { data: shopData } = useMyShopData();
+  const { data: myRewardsData } = useGetMyRewards();
+  const { mutate: redeemItem, isPending: isRedeemPending } = useRedeemShopItem();
+
   const token = localStorage.getItem("token");
   const currentUser = token ? (profileData?.data ?? profileData) : null;
 
-  const storageKey = `${STORAGE_KEY_PREFIX}${currentUser?.username || "guest"}`;
+  const redemptions: IShopRedemptionRecord[] = useMemo(
+    () => shopData?.data?.redemptions ?? [],
+    [shopData],
+  );
 
-  const [redemptions, setRedemptions] = useState<RedeemedRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? (JSON.parse(saved) as RedeemedRecord[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const ownedCollectibleIds = useMemo(() => {
+    const owned = new Set<string>();
+    redemptions.forEach((r) => {
+      if (r.category === "COLLECTIBLE") owned.add(r.itemId);
+    });
+    const rewards = Array.isArray(myRewardsData?.data) ? myRewardsData.data : [];
+    rewards.forEach((r) => {
+      if (r.claimed) owned.add(r.value);
+    });
+    return owned;
+  }, [redemptions, myRewardsData]);
 
   const [category, setCategory] = useState<ShopCategory>("ALL");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
@@ -246,10 +277,11 @@ export default function ShopPage() {
   const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const earnedCoins: number =
-    currentUser?.byteCoins ?? currentUser?.points ?? 0;
-  const spentCoins = redemptions.reduce((sum, r) => sum + r.cost, 0);
-  const availableCoins = Math.max(0, earnedCoins - spentCoins);
+  const availableCoins: number =
+    shopData?.data?.availableCoins ??
+    currentUser?.byteCoins ??
+    currentUser?.points ??
+    0;
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -282,43 +314,27 @@ export default function ShopPage() {
       return;
     }
 
-    const status: RedeemedRecord["status"] =
-      selectedItem.deliveryType === "Instant Code"
-        ? "Code Ready"
-        : selectedItem.deliveryType === "Account Perk"
-          ? "Activated"
-          : "Processing";
-
-    const newRecord: RedeemedRecord = {
-      id: `${selectedItem.id}-${Date.now()}`,
-      itemId: selectedItem.id,
-      title: selectedItem.title,
-      cost: selectedItem.cost,
-      category: selectedItem.category,
-      redeemedAt: new Date().toISOString(),
-      code:
-        selectedItem.deliveryType === "Instant Code"
-          ? generateSampleCode(selectedItem.id)
-          : undefined,
-      status,
-    };
-
-    const updated = [newRecord, ...redemptions];
-    setRedemptions(updated);
-    localStorage.setItem(storageKey, JSON.stringify(updated));
-
-    toast.success(`Redeemed ${selectedItem.title}!`);
-    setSelectedItem(null);
-    setActiveTab("history");
+    redeemItem(selectedItem.id, {
+      onSuccess: () => {
+        setSelectedItem(null);
+        setActiveTab("history");
+      },
+    });
   };
 
-  const handleCopyCode = (record: RedeemedRecord) => {
+  const handleCopyCode = (record: IShopRedemptionRecord) => {
     if (!record.code) return;
     navigator.clipboard.writeText(record.code);
     setCopiedId(record.id);
     toast.success("Voucher code copied!");
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  const selectedIsOwned = Boolean(
+    selectedItem &&
+      selectedItem.category === "COLLECTIBLE" &&
+      ownedCollectibleIds.has(selectedItem.id),
+  );
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -346,13 +362,13 @@ export default function ShopPage() {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="right" className="max-w-xs text-xs">
-                      Redeem Byte Coins for gift cards, coupons, developer swag,
-                      and platform perks. Click any reward card for full details.
+                      Redeem Byte Coins for exclusive badges, avatar frames,
+                      gift cards, coupons, swag, and Streak Restores.
                     </TooltipContent>
                   </Tooltip>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Redeem Byte Coins for gift cards, coupons, and swag
+                  Redeem Byte Coins for collectibles, gift cards, and swag
                 </p>
               </div>
             </div>
@@ -471,6 +487,9 @@ export default function ShopPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pb-8">
                 {filteredItems.map((item, idx) => {
                   const canAfford = isAuth && availableCoins >= item.cost;
+                  const isOwned =
+                    item.category === "COLLECTIBLE" &&
+                    ownedCollectibleIds.has(item.id);
 
                   return (
                     <motion.div
@@ -483,15 +502,35 @@ export default function ShopPage() {
                       }}
                       className="group flex flex-col rounded-2xl border border-border dark:border-white/10 bg-card/90 dark:bg-[#16161a] overflow-hidden shadow-sm hover:shadow-xl hover:border-orange-500/40 transition-all duration-200"
                     >
-                      {/* Clean Product Image Header */}
-                      <div className="relative h-44 w-full overflow-hidden bg-zinc-900">
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          onClick={() => setSelectedItem(item)}
-                          className="w-full h-full object-cover cursor-pointer transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-black/15" />
+                      {/* Clean Product Visual Stage */}
+                      <div
+                        onClick={() => setSelectedItem(item)}
+                        className="relative h-44 w-full overflow-hidden bg-[#0b0c10] cursor-pointer"
+                      >
+                        {item.PreviewIcon ? (
+                          <div className="relative h-full w-full flex items-center justify-center p-4">
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_70%)]"
+                            />
+                            <div className="relative z-10 scale-105 transition-transform duration-300 group-hover:scale-110">
+                              <item.PreviewIcon className="" />
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <img
+                              src={item.image}
+                              alt={item.title}
+                              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-black/15" />
+                          </>
+                        )}
 
                         {item.badge && (
                           <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-md border border-white/15">
@@ -504,7 +543,10 @@ export default function ShopPage() {
                           <TooltipTrigger asChild>
                             <button
                               type="button"
-                              onClick={() => setSelectedItem(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedItem(item);
+                              }}
                               aria-label={`Details for ${item.title}`}
                               className="absolute top-3 right-3 w-7 h-7 rounded-full bg-black/55 hover:bg-black/80 text-white/90 backdrop-blur-md border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
                             >
@@ -526,7 +568,7 @@ export default function ShopPage() {
                         </Tooltip>
                       </div>
 
-                      {/* Minimal Card Footer: Title + Price + Redeem */}
+                      {/* Minimal Card Footer */}
                       <div className="p-4 flex flex-col gap-3">
                         <h3 className="text-sm sm:text-[15px] font-bold text-foreground truncate">
                           {item.title}
@@ -538,22 +580,32 @@ export default function ShopPage() {
                             <span>{item.cost.toLocaleString()} BC</span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => setSelectedItem(item)}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                              !isAuth
-                                ? "bg-muted text-foreground hover:bg-muted/80"
-                                : canAfford
-                                  ? "bg-linear-to-r from-orange-500 to-amber-500 text-white shadow-xs hover:opacity-95"
-                                  : "bg-muted/80 text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {isAuth && !canAfford && (
-                              <Lock className="w-3 h-3" />
-                            )}
-                            <span>Redeem</span>
-                          </button>
+                          {isOwned ? (
+                            <Link
+                              to="/rewards"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/12 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
+                            >
+                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                              Owned
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedItem(item)}
+                              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                                !isAuth
+                                  ? "bg-muted text-foreground hover:bg-muted/80"
+                                  : canAfford
+                                    ? "bg-linear-to-r from-orange-500 to-amber-500 text-white shadow-xs hover:opacity-95"
+                                    : "bg-muted/80 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {isAuth && !canAfford && (
+                                <Lock className="w-3 h-3" />
+                              )}
+                              <span>Redeem</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </motion.div>
@@ -648,13 +700,25 @@ export default function ShopPage() {
         >
           {selectedItem && (
             <DialogContent className="sm:max-w-md rounded-2xl border border-border bg-card overflow-hidden p-0">
-              <div className="relative h-44 w-full bg-zinc-900">
-                <img
-                  src={selectedItem.image}
-                  alt={selectedItem.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent" />
+              <div className="relative h-44 w-full bg-[#0b0c10]">
+                {selectedItem.PreviewIcon ? (
+                  <div className="relative h-full w-full flex items-center justify-center p-4">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]"
+                    />
+                    <div className="relative z-10 scale-115">
+                      <selectedItem.PreviewIcon className="" />
+                    </div>
+                  </div>
+                ) : (
+                  <img
+                    src={selectedItem.image}
+                    alt={selectedItem.title}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute bottom-3 left-5 right-5 flex items-end justify-between gap-2">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
@@ -692,7 +756,7 @@ export default function ShopPage() {
                       -{selectedItem.cost.toLocaleString()} BC
                     </span>
                   </div>
-                  {isAuth && (
+                  {isAuth && !selectedIsOwned && (
                     <div className="flex justify-between pt-1.5 border-t border-border/60">
                       <span className="font-semibold text-foreground">
                         Remaining
@@ -728,14 +792,25 @@ export default function ShopPage() {
                     >
                       Login to Redeem
                     </Link>
+                  ) : selectedIsOwned ? (
+                    <Link
+                      to="/rewards"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-foreground text-background"
+                    >
+                      Equip in Rewards
+                    </Link>
                   ) : (
                     <button
                       type="button"
-                      disabled={availableCoins < selectedItem.cost}
+                      disabled={
+                        isRedeemPending || availableCoins < selectedItem.cost
+                      }
                       onClick={handleConfirmRedeem}
                       className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-orange-500 to-amber-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
-                      Redeem for {selectedItem.cost.toLocaleString()} BC
+                      {isRedeemPending
+                        ? "Processing..."
+                        : `Redeem for ${selectedItem.cost.toLocaleString()} BC`}
                     </button>
                   )}
                 </DialogFooter>

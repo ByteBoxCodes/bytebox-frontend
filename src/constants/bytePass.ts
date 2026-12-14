@@ -15,22 +15,22 @@ const FREE_CYCLE = [
   { label: "25 Byte Coins", tag: "Coins" },
   { label: "+15 XP", tag: "XP" },
   { label: "40 Byte Coins", tag: "Coins" },
-  { label: "Streak Shield", tag: "Perk" },
+  { label: "Streak Restore", tag: "Restore" },
   { label: "+20 XP", tag: "XP" },
   { label: "50 Byte Coins", tag: "Coins" },
   { label: "+25 XP", tag: "XP" },
-  { label: "Supply Crate", tag: "Crate" },
+  { label: "+35 XP", tag: "XP" },
 ];
 
 const PASS_CYCLE = [
   { label: "+30 XP", tag: "XP" },
   { label: "75 Byte Coins", tag: "Coins" },
-  { label: "XP Boost 2×", tag: "Boost" },
+  { label: "+40 XP", tag: "XP" },
   { label: "100 Byte Coins", tag: "Coins" },
-  { label: "2× Streak Shield", tag: "Perk" },
+  { label: "2× Streak Restore", tag: "Restore" },
   { label: "+50 XP", tag: "XP" },
   { label: "150 Byte Coins", tag: "Coins" },
-  { label: "PRO Cache", tag: "Crate" },
+  { label: "+65 XP", tag: "XP" },
   { label: "200 Byte Coins", tag: "Coins" },
 ];
 

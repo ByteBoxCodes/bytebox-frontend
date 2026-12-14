@@ -3,25 +3,19 @@ import { Link } from "react-router-dom";
 import {
   ChevronRight,
   Crown,
-  Flame,
   Menu,
   PanelLeft,
   PanelLeftClose,
   Search,
   Sparkles,
-  Zap,
 } from "lucide-react";
 import ThemeToggle from "../ThemeToggle";
+import StreakDropdown from "../common/StreakDropdown";
 import ProfileDropdown from "@/features/profile/ProfileDropdown";
 import HeaderProfileSkeleton from "@/fallback/HeaderProfileSkeleton";
 import SearchModal from "@/features/problem/SearchModal";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import { useIsPremium } from "@/hooks/useIsPremium";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 interface TopBarProps {
   isSidebarCollapsed: boolean;
@@ -125,69 +119,7 @@ export default function TopBar({
           <HeaderProfileSkeleton />
         ) : token && user ? (
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  aria-label="Current streak"
-                  className="flex items-center gap-1.5 h-8 px-2.5 text-(--text-secondary) hover:text-(--text-primary) dark:text-white/80 dark:hover:text-white hover:bg-(--bg-tertiary) dark:hover:bg-white/[0.06] rounded-lg transition-colors outline-none cursor-pointer"
-                >
-                  <Flame
-                    className="size-4 text-orange-500 fill-orange-500 origin-bottom"
-                    style={{
-                      animation: "fire-grow 1.5s ease-in-out infinite",
-                    }}
-                  />
-                  <span className="text-xs sm:text-sm font-bold tabular-nums text-(--text-primary) dark:text-white">
-                    {user?.currentStreak || 0}
-                  </span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={8}
-                className="w-48 rounded-xl border border-border bg-popover shadow-xl p-1.5"
-              >
-                <div className="flex flex-col gap-2 p-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1 bg-orange-500/10 rounded-lg">
-                        <Flame
-                          className="w-4 h-4 text-orange-500 fill-orange-500 origin-bottom"
-                          style={{
-                            animation: "fire-grow 1.5s ease-in-out infinite",
-                          }}
-                        />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">
-                        Current Streak
-                      </span>
-                    </div>
-                    <span className="text-xs font-bold tabular-nums text-foreground">
-                      {user?.currentStreak || 0}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="p-1 bg-yellow-500/10 rounded-lg">
-                        <Zap className="size-4 text-yellow-500 fill-yellow-500" />
-                      </div>
-                      <span className="text-xs font-medium text-foreground">
-                        Longest Streak
-                      </span>
-                    </div>
-                    <span className="text-xs font-bold tabular-nums text-foreground">
-                      {user?.maxStreak || 0}
-                    </span>
-                  </div>
-                </div>
-              </DropdownMenuContent>
-              <style>{`
-                @keyframes fire-grow {
-                  0%, 100% { transform: scaleY(0.85); opacity: 0.8; }
-                  50% { transform: scaleY(1.15); opacity: 1; }
-                }
-              `}</style>
-            </DropdownMenu>
+            <StreakDropdown user={user} />
 
             <div className="scale-90 flex items-center">
               <ThemeToggle />

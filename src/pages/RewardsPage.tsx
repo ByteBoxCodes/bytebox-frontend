@@ -4,10 +4,12 @@ import { motion } from "framer-motion";
 import {
   Award,
   Check,
+  Coins,
   Crown,
   Flame,
   Info,
   Lock,
+  ShoppingBag,
   Sparkles,
 } from "lucide-react";
 
@@ -49,6 +51,7 @@ interface CollectibleItem {
   requiredLevel?: number;
   problemsRequired?: number;
   requiredStreak?: number;
+  shopCost?: number;
 }
 
 function findRewardKey(title: string): string {
@@ -105,36 +108,32 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
     requiredStreak: 30,
   },
   {
-    key: "binary-titan",
-    reward: REWARD_MAP["binary-titan"],
-    category: "BADGE",
-    isPro: true,
-    requiredLevel: 32,
-    problemsRequired: 55,
+    key: "streak-legend",
+    reward: REWARD_MAP["streak-legend"],
+    category: "TITLE",
+    isPro: false,
+    requiredStreak: 50,
   },
   {
     key: "bytebox-elite",
     reward: REWARD_MAP["bytebox-elite"],
     category: "TITLE",
     isPro: false,
-    requiredLevel: 36,
-    problemsRequired: 70,
+    problemsRequired: 100,
   },
   {
-    key: "streak-legend",
-    reward: REWARD_MAP["streak-legend"],
-    category: "TITLE",
-    isPro: true,
-    requiredLevel: 42,
-    problemsRequired: 90,
+    key: "binary-titan",
+    reward: REWARD_MAP["binary-titan"],
+    category: "BADGE",
+    isPro: false,
+    shopCost: 280,
   },
   {
     key: "royal-gold-frame",
     reward: REWARD_MAP["royal-gold-frame"],
     category: "AVATAR",
-    isPro: true,
-    requiredLevel: 45,
-    problemsRequired: 100,
+    isPro: false,
+    shopCost: 620,
   },
 ];
 
@@ -172,8 +171,16 @@ const COLLECTIBLES: CollectibleItem[] = [
   ...EXTRA_COLLECTIBLES,
 ].sort(
   (a, b) =>
-    (a.requiredStreak ?? a.requiredLevel ?? 0) -
-    (b.requiredStreak ?? b.requiredLevel ?? 0),
+    (a.requiredStreak ??
+      a.requiredLevel ??
+      a.problemsRequired ??
+      a.shopCost ??
+      0) -
+    (b.requiredStreak ??
+      b.requiredLevel ??
+      b.problemsRequired ??
+      b.shopCost ??
+      0),
 );
 
 const CATEGORY_TABS: { key: CollectibleCategory; label: string }[] = [
@@ -182,6 +189,22 @@ const CATEGORY_TABS: { key: CollectibleCategory; label: string }[] = [
   { key: "TITLE", label: "Titles" },
   { key: "AVATAR", label: "Avatar Frames" },
 ];
+
+function formatRequirementText(item: CollectibleItem): string {
+  if (item.shopCost) {
+    return `${item.shopCost} BC • Shop`;
+  }
+  if (item.requiredStreak) {
+    return `${item.requiredStreak}-day streak`;
+  }
+  if (item.requiredLevel && item.problemsRequired !== undefined) {
+    return `Lvl ${item.requiredLevel} • ${item.problemsRequired} solved`;
+  }
+  if (item.problemsRequired !== undefined) {
+    return `${item.problemsRequired} solved`;
+  }
+  return `Lvl ${item.requiredLevel ?? 1}`;
+}
 
 export default function RewardsPage() {
   const isAuth = isAuthenticated();
@@ -251,7 +274,7 @@ export default function RewardsPage() {
     <TooltipProvider delayDuration={150}>
       <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-          {/* Clean Header (matching Shop & Byte Pass) */}
+          {/* Clean Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-(--border-primary) dark:border-white/10">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
@@ -273,9 +296,9 @@ export default function RewardsPage() {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="right" className="max-w-xs text-xs">
-                      Collect avatar frames, profile badges, and leaderboard
-                      titles by leveling up via XP and solving problems. Equip
-                      claimed rewards anytime.
+                      Collect badges, titles, and avatar frames via Byte Pass
+                      levels, streaks, solved problems, or ByteBox Shop
+                      purchases. Equip unlocked rewards anytime.
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -368,13 +391,19 @@ export default function RewardsPage() {
                 const lockedByPro = item.isPro && !isPremiumUser;
                 const isClaimed = api?.claimed ?? false;
                 const isEquipped = api?.equipped ?? false;
-                const conditionMet = item.requiredStreak
-                  ? userMaxStreak >= item.requiredStreak
-                  : userLevel >= (item.requiredLevel ?? 1) &&
-                    userSolved >= (item.problemsRequired ?? 0);
+                const conditionMet = item.shopCost
+                  ? false
+                  : item.requiredStreak
+                    ? userMaxStreak >= item.requiredStreak
+                    : userLevel >= (item.requiredLevel ?? 1) &&
+                      userSolved >= (item.problemsRequired ?? 0);
                 const isEligible = api?.eligible ?? conditionMet;
                 const canClaim = Boolean(
-                  api && isEligible && !isClaimed && !lockedByPro,
+                  !item.shopCost &&
+                    api &&
+                    isEligible &&
+                    !isClaimed &&
+                    !lockedByPro,
                 );
 
                 return (
@@ -415,13 +444,26 @@ export default function RewardsPage() {
                       {/* Tier Pill (Top Left) */}
                       <span
                         className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${
-                          item.isPro
+                          item.shopCost
                             ? "bg-amber-500/20 border-amber-400/40 text-amber-300"
-                            : "bg-white/10 border-white/15 text-zinc-200"
+                            : item.isPro
+                              ? "bg-amber-500/20 border-amber-400/40 text-amber-300"
+                              : "bg-white/10 border-white/15 text-zinc-200"
                         }`}
                       >
-                        {item.isPro && <Crown className="w-2.5 h-2.5" />}
-                        {item.isPro ? "PRO" : "Free"}
+                        {item.shopCost ? (
+                          <>
+                            <ShoppingBag className="w-2.5 h-2.5" />
+                            Shop
+                          </>
+                        ) : item.isPro ? (
+                          <>
+                            <Crown className="w-2.5 h-2.5" />
+                            PRO
+                          </>
+                        ) : (
+                          "Free"
+                        )}
                       </span>
 
                       {/* Info Tooltip (Top Right) */}
@@ -448,9 +490,7 @@ export default function RewardsPage() {
                             {item.reward.description}
                           </p>
                           <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 pt-0.5">
-                            {item.requiredStreak
-                              ? `Requires ${item.requiredStreak}-day streak`
-                              : `Requires Lvl ${item.requiredLevel} • ${item.problemsRequired} solved`}
+                            {formatRequirementText(item)}
                           </p>
                         </TooltipContent>
                       </Tooltip>
@@ -474,7 +514,12 @@ export default function RewardsPage() {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground tabular-nums">
-                            {item.requiredStreak ? (
+                            {item.shopCost ? (
+                              <>
+                                <Coins className="w-3 h-3 text-amber-500" />
+                                {item.shopCost} BC
+                              </>
+                            ) : item.requiredStreak ? (
                               <>
                                 <Flame className="w-3 h-3 text-orange-400" />
                                 {item.requiredStreak}-day streak
@@ -482,8 +527,7 @@ export default function RewardsPage() {
                             ) : (
                               <>
                                 <Lock className="w-3 h-3" />
-                                Lvl {item.requiredLevel} •{" "}
-                                {item.problemsRequired} solved
+                                {formatRequirementText(item)}
                               </>
                             )}
                           </span>
@@ -523,6 +567,14 @@ export default function RewardsPage() {
                           >
                             {isEquipped ? "Unequip" : "Equip"}
                           </button>
+                        ) : item.shopCost ? (
+                          <Link
+                            to="/shop"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/12 border border-amber-500/30 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20"
+                          >
+                            <ShoppingBag className="w-3 h-3" />
+                            Buy in Shop
+                          </Link>
                         ) : lockedByPro ? (
                           <Link
                             to="/pricing"
@@ -577,12 +629,16 @@ export default function RewardsPage() {
                   <div className="flex items-center gap-2">
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                        selectedItem.isPro
+                        selectedItem.shopCost || selectedItem.isPro
                           ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {selectedItem.isPro ? "PRO Reward" : "Free Reward"}
+                      {selectedItem.shopCost
+                        ? "Shop Exclusive"
+                        : selectedItem.isPro
+                          ? "PRO Reward"
+                          : "Free Reward"}
                     </span>
                   </div>
                   <DialogTitle className="text-lg font-bold">
@@ -594,7 +650,14 @@ export default function RewardsPage() {
                 </DialogHeader>
 
                 <div className="rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10 p-3.5 space-y-1.5 text-xs">
-                  {selectedItem.requiredStreak ? (
+                  {selectedItem.shopCost ? (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Shop Price</span>
+                      <span className="font-bold text-amber-500">
+                        {selectedItem.shopCost} Byte Coins
+                      </span>
+                    </div>
+                  ) : selectedItem.requiredStreak ? (
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
                         Required Streak
@@ -605,22 +668,26 @@ export default function RewardsPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Required Level
-                        </span>
-                        <span className="font-bold text-foreground">
-                          Level {selectedItem.requiredLevel}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Problems Solved
-                        </span>
-                        <span className="font-bold text-foreground">
-                          {selectedItem.problemsRequired} problems
-                        </span>
-                      </div>
+                      {selectedItem.requiredLevel && (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">
+                            Required Level
+                          </span>
+                          <span className="font-bold text-foreground">
+                            Level {selectedItem.requiredLevel}
+                          </span>
+                        </div>
+                      )}
+                      {selectedItem.problemsRequired !== undefined && (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">
+                            Problems Solved
+                          </span>
+                          <span className="font-bold text-foreground">
+                            {selectedItem.problemsRequired} problems
+                          </span>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -634,7 +701,14 @@ export default function RewardsPage() {
                     Close
                   </button>
 
-                  {selectedItem.isPro && !isPremiumUser ? (
+                  {selectedItem.shopCost && !selectedApi?.claimed ? (
+                    <Link
+                      to="/shop"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-orange-500 to-amber-500 text-white"
+                    >
+                      Buy in Shop ({selectedItem.shopCost} BC)
+                    </Link>
+                  ) : selectedItem.isPro && !isPremiumUser ? (
                     <Link
                       to="/pricing"
                       className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-amber-500 to-orange-500 text-white"
@@ -643,7 +717,8 @@ export default function RewardsPage() {
                     </Link>
                   ) : selectedApi &&
                     selectedApi.eligible &&
-                    !selectedApi.claimed ? (
+                    !selectedApi.claimed &&
+                    !selectedItem.shopCost ? (
                     <button
                       type="button"
                       disabled={isClaimPending}

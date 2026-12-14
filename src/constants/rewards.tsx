@@ -49,7 +49,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     basic: {
       title: "First-Try Ace Crest",
       description:
-        "Diamond-cut terminal badge for submitting clean accepted solutions on the first run.",
+        "Reach Level 10 and solve 10 problems to unlock this terminal crest.",
       icon: FirstTryAceIcon,
       color: "text-teal-400",
       bg: "bg-teal-500/10",
@@ -59,7 +59,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Code Architect (Animated)",
       description:
-        "Animated cyan hexagonal title with a rotating metallic border rim.",
+        "Reach Level 10 and solve 10 problems with PRO Pass to unlock this animated title.",
       icon: CodeArchitectIcon,
       color: "text-cyan-400",
       bg: "bg-cyan-500/10",
@@ -74,7 +74,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     basic: {
       title: "Bug Slayer",
       description:
-        "Machined emerald hex title earned by hunting down tricky edge cases.",
+        "Reach Level 20 and solve 25 problems to unlock this machined emerald title.",
       icon: BugSlayerIcon,
       color: "text-emerald-400",
       bg: "bg-emerald-500/10",
@@ -84,7 +84,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Solar Flare Frame",
       description:
-        "Warm amber & orange animated avatar frame matching ByteBox signature style.",
+        "Reach Level 20 and solve 25 problems with PRO Pass to unlock this animated avatar frame.",
       icon: SolarFlareAvatarFrame,
       color: "text-orange-400",
       bg: "bg-orange-500/10",
@@ -95,11 +95,11 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
   {
     tier: 3,
     xpRequired: 1500,
-    problemsRequired: 50,
+    problemsRequired: 40,
     basic: {
       title: "Emerald Matrix Frame",
       description:
-        "Crisp emerald & teal bevel ring around your profile avatar.",
+        "Reach Level 30 and solve 40 problems to unlock this emerald bevel avatar frame.",
       icon: EmeraldMatrixAvatarFrame,
       color: "text-emerald-400",
       bg: "bg-emerald-500/10",
@@ -109,7 +109,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Speed Demon (Animated)",
       description:
-        "Animated amber hexagonal title awarded for rapid problem-solving streaks.",
+        "Reach Level 30 and solve 40 problems with PRO Pass to unlock this animated title.",
       icon: SpeedDemonIcon,
       color: "text-amber-400",
       bg: "bg-amber-500/10",
@@ -120,11 +120,11 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
   {
     tier: 4,
     xpRequired: 2500,
-    problemsRequired: 80,
+    problemsRequired: 60,
     basic: {
       title: '"Rising Coder" Title',
       description:
-        'Unlock the exclusive "Rising Coder" title to display on your profile.',
+        'Reach Level 40 and solve 60 problems to unlock the "Rising Coder" profile title.',
       icon: RisingCoderIcon,
       color: "text-blue-500",
       bg: "bg-blue-500/10",
@@ -134,7 +134,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Byte Guardian Crest",
       description:
-        "Animated crimson-gold guardian shield crest with a rotating bevel rim.",
+        "Reach Level 40 and solve 60 problems with PRO Pass to unlock this animated guardian shield.",
       icon: GuardianCrestIcon,
       color: "text-rose-400",
       bg: "bg-rose-500/10",
@@ -145,11 +145,11 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
   {
     tier: 5,
     xpRequired: 4000,
-    problemsRequired: 120,
+    problemsRequired: 90,
     basic: {
       title: "Algorithm Knight",
       description:
-        "Sculpted silver-blue shield crest awarded to disciplined algorithm solvers.",
+        "Reach Level 50 and solve 90 problems to unlock this silver-blue knight crest.",
       icon: KnightCrestIcon,
       color: "text-blue-400",
       bg: "bg-blue-500/10",
@@ -159,7 +159,7 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Grandmaster (Animated)",
       description:
-        "Prestigious gold beveled hexagonal title reserved for top ByteBox solvers.",
+        "Reach Level 50 and solve 90 problems with PRO Pass to unlock this animated gold title.",
       icon: GrandmasterIcon,
       color: "text-yellow-300",
       bg: "bg-yellow-500/10",
@@ -182,7 +182,7 @@ export const REWARD_MAP: Record<string, Reward> = {
   "algorithm-knight": MILESTONE_REWARDS[4].basic,
   "grandmaster-title": MILESTONE_REWARDS[4].premium,
 
-  // ── Streak Collectible Badges (7, 15, 30 Day Streaks) ─────────────────
+  // ── Streak Collectible Badges & Titles (7, 15, 30, 50 Day Streaks) ────
   "streak-7": {
     title: "7 Days Streak Badge",
     description:
@@ -213,52 +213,52 @@ export const REWARD_MAP: Record<string, Reward> = {
     border: "border-yellow-400/35",
     type: "title",
   },
-
-  // ── Additional Collectible Titles, Badges & Avatar Frames ─────────────
-  "night-owl": {
-    title: "Night Owl",
-    description:
-      "Violet beveled hex badge for developers who ship solutions after midnight.",
-    icon: NightOwlIcon,
-    color: "text-violet-400",
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
-    type: "title",
-  },
-  "binary-titan": {
-    title: "Binary Titan Crest",
-    description:
-      "Animated molten-orange hexagon badge forged for systems & graph masters.",
-    icon: BinaryTitanIcon,
-    color: "text-orange-400",
-    bg: "bg-orange-500/10",
-    border: "border-orange-500/30",
-    type: "title",
-  },
-  "bytebox-elite": {
-    title: "ByteBox Elite Badge",
-    description:
-      "An animated gold hexagonal title — a signature mark of mastery.",
-    icon: EliteBadgeIcon,
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/10",
-    border: "border-emerald-500/30",
-    type: "title",
-  },
   "streak-legend": {
     title: "Streak Legend (Animated)",
     description:
-      "Glowing crimson-orange hexagonal title celebrating relentless daily streaks.",
+      "Complete a 50-day coding streak to unlock and redeem this glowing animated title.",
     icon: StreakLegendIcon,
     color: "text-rose-400",
     bg: "bg-rose-500/10",
     border: "border-rose-500/30",
     type: "title",
   },
+
+  // ── Additional Collectibles & Shop Exclusives ─────────────────────────
+  "night-owl": {
+    title: "Night Owl",
+    description:
+      "Reach Level 12 and solve 15 problems to unlock this violet hexagonal title.",
+    icon: NightOwlIcon,
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/30",
+    type: "title",
+  },
+  "bytebox-elite": {
+    title: "ByteBox Elite Badge",
+    description:
+      "Solve 100 problems to unlock and redeem this signature animated gold title.",
+    icon: EliteBadgeIcon,
+    color: "text-emerald-500",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    type: "title",
+  },
+  "binary-titan": {
+    title: "Binary Titan Crest",
+    description:
+      "Purchase in the ByteBox Shop for 280 Byte Coins to unlock and equip this molten circuit badge.",
+    icon: BinaryTitanIcon,
+    color: "text-orange-400",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    type: "title",
+  },
   "royal-gold-frame": {
     title: "Royal Gold Frame",
     description:
-      "Luxury animated gold halo frame topped with a subtle crown emblem.",
+      "Purchase in the ByteBox Shop for 620 Byte Coins to unlock and equip this gold halo avatar frame.",
     icon: RoyalGoldAvatarFrame,
     color: "text-yellow-400",
     bg: "bg-yellow-500/10",

@@ -5,10 +5,11 @@ import {
   Check,
   Coins,
   Crown,
+  Eye,
   Gift,
   Info,
   Lock,
-  Shield,
+  RotateCcw,
   Ticket,
   Trophy,
   Zap,
@@ -23,7 +24,12 @@ import {
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import { useUserStats } from "@/hooks/useUserStats";
 import { useIsPremium } from "@/hooks/useIsPremium";
-import { useClaimReward, useGetMyRewards } from "@/hooks/useRewardHooks";
+import {
+  useBytePassClaims,
+  useClaimBytePassTier,
+  useClaimReward,
+  useGetMyRewards,
+} from "@/hooks/useRewardHooks";
 import { getLevelInfo } from "@/utils/levelUtils";
 import { isAuthenticated } from "@/utils/isAuthenticated";
 import type { IUserReward } from "@/types/rewards";
@@ -50,9 +56,8 @@ function findRewardMapKey(rewardTitle: string): string | undefined {
 
 const TAG_ICON_MAP = {
   Coins,
-  Perk: Shield,
+  Restore: RotateCcw,
   XP: Zap,
-  Boost: Zap,
 } as const;
 
 function renderFallbackIcon(tag: string) {
@@ -78,6 +83,7 @@ function CompactTierSlot({
   isAuth,
   milestoneReward,
   apiReward,
+  isPassTierClaimed,
   problemsRequired,
   level,
   onInspect,
@@ -90,32 +96,42 @@ function CompactTierSlot({
   isAuth: boolean;
   milestoneReward?: Reward;
   apiReward?: IUserReward;
+  isPassTierClaimed: boolean;
   problemsRequired?: number;
   level: number;
   onInspect?: () => void;
 }) {
-  const { mutate: claimReward, isPending } = useClaimReward();
+  const { mutate: claimReward, isPending: isMilestoneClaimPending } =
+    useClaimReward();
+  const { mutate: claimPassTier, isPending: isTierClaimPending } =
+    useClaimBytePassTier();
 
   const lockedByPass = isPassTrack && !isPremiumUser;
-  const isClaimed = apiReward?.claimed ?? false;
-  const isEligible = apiReward?.eligible ?? isUnlocked;
   const isMilestone = Boolean(milestoneReward);
-  const canClaim = Boolean(
+  const isClaimed = isMilestone
+    ? (apiReward?.claimed ?? false)
+    : isPassTierClaimed;
+  const isEligible = isMilestone
+    ? (apiReward?.eligible ?? isUnlocked)
+    : isUnlocked;
+  const canClaimMilestone = Boolean(
     isMilestone && apiReward && isEligible && !isClaimed && !lockedByPass,
   );
-
-  const isCompleted = isClaimed || (!isMilestone && isUnlocked && !lockedByPass);
+  const canClaimTier = Boolean(
+    !isMilestone && isAuth && isEligible && !isClaimed && !lockedByPass,
+  );
+  const isPending = isMilestoneClaimPending || isTierClaimPending;
 
   return (
     <div
       className={`group flex items-center justify-between gap-2.5 rounded-xl border transition-all duration-150 ${
         isMilestone ? "px-3.5 py-2.5" : "px-3 py-2"
       } ${
-        isCompleted
+        isClaimed
           ? isPassTrack
             ? "border-amber-500/35 bg-amber-500/[0.07]"
             : "border-emerald-500/35 bg-emerald-500/[0.06]"
-          : canClaim
+          : canClaimMilestone || canClaimTier
             ? isPassTrack
               ? "border-amber-400/60 bg-amber-500/10 shadow-xs"
               : "border-orange-500/50 bg-orange-500/10 shadow-xs"
@@ -128,7 +144,7 @@ function CompactTierSlot({
       <div className="flex items-center gap-2.5 min-w-0">
         <div
           className={`relative w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-            isCompleted
+            isClaimed
               ? isPassTrack
                 ? "bg-amber-500/15 border-amber-500/30 text-amber-500"
                 : "bg-emerald-500/15 border-emerald-500/30 text-emerald-500"
@@ -136,7 +152,9 @@ function CompactTierSlot({
                 ? "bg-muted/70 dark:bg-white/[0.04] border-border dark:border-white/10 text-muted-foreground opacity-70"
                 : milestoneReward
                   ? `${milestoneReward.bg} ${milestoneReward.border} ${milestoneReward.color}`
-                  : "bg-muted dark:bg-white/[0.06] border-border text-foreground"
+                  : tag === "Restore"
+                    ? "bg-cyan-500/12 border-cyan-500/30 text-cyan-500"
+                    : "bg-muted dark:bg-white/[0.06] border-border text-foreground"
           }`}
         >
           <div className="w-full h-full overflow-hidden rounded-lg flex items-center justify-center">
@@ -162,7 +180,7 @@ function CompactTierSlot({
 
         <span
           className={`text-xs sm:text-[13px] font-semibold truncate ${
-            isCompleted || canClaim
+            isClaimed || canClaimMilestone || canClaimTier
               ? "text-foreground"
               : !isUnlocked || lockedByPass
                 ? "text-muted-foreground"
@@ -173,35 +191,49 @@ function CompactTierSlot({
         </span>
       </div>
 
-      {/* Right: Info Tooltip + Action/Status */}
+      {/* Right: View Preview / Tooltip / Claim */}
       <div className="flex items-center gap-1.5 shrink-0">
         {milestoneReward && onInspect && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={onInspect}
-                aria-label={`Details for ${label}`}
-                className="w-6 h-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center justify-center transition-colors cursor-pointer"
+          <>
+            <button
+              type="button"
+              onClick={onInspect}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-muted/70 dark:bg-white/[0.06] text-muted-foreground hover:text-foreground border border-border/60 dark:border-white/10 transition-colors cursor-pointer"
+            >
+              <Eye className="w-3 h-3" />
+              <span className="hidden sm:inline">View</span>
+            </button>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onInspect}
+                  aria-label={`Details for ${label}`}
+                  className="w-6 h-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Info className="w-3.5 h-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent
+                side="top"
+                className="max-w-[220px] text-xs p-2.5 space-y-1"
               >
-                <Info className="w-3.5 h-3.5" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-[220px] text-xs p-2.5 space-y-1">
-              <p className="font-semibold">{milestoneReward.title}</p>
-              <p className="opacity-85 leading-relaxed">
-                {milestoneReward.description}
-              </p>
-              {problemsRequired && (
-                <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 pt-0.5">
-                  Requires Lvl {level} • {problemsRequired} solved
+                <p className="font-semibold">{milestoneReward.title}</p>
+                <p className="opacity-85 leading-relaxed">
+                  {milestoneReward.description}
                 </p>
-              )}
-            </TooltipContent>
-          </Tooltip>
+                {problemsRequired && (
+                  <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 pt-0.5">
+                    Requires Lvl {level} • {problemsRequired} solved
+                  </p>
+                )}
+              </TooltipContent>
+            </Tooltip>
+          </>
         )}
 
-        {isMilestone && canClaim && apiReward ? (
+        {isMilestone && canClaimMilestone && apiReward ? (
           <button
             type="button"
             disabled={isPending}
@@ -214,9 +246,24 @@ function CompactTierSlot({
           >
             {isPending ? "..." : "Claim"}
           </button>
-        ) : isCompleted ? (
+        ) : !isMilestone && canClaimTier ? (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() =>
+              claimPassTier({ level, track: isPassTrack ? "PASS" : "FREE" })
+            }
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer disabled:opacity-60 ${
+              isPassTrack
+                ? "bg-linear-to-r from-amber-500 to-orange-500"
+                : "bg-emerald-500 hover:bg-emerald-600"
+            }`}
+          >
+            {isPending ? "..." : "Claim"}
+          </button>
+        ) : isClaimed ? (
           <span
-            aria-label={isClaimed ? "Claimed" : "Unlocked"}
+            aria-label="Claimed"
             className={`w-6 h-6 rounded-md flex items-center justify-center ${
               isPassTrack
                 ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
@@ -250,6 +297,7 @@ export default function BytePassPage() {
   const { data: profileData } = useGetHeaderProfile();
   const { data: statsRaw } = useUserStats();
   const { data: rewardsData } = useGetMyRewards();
+  const { data: passClaimsData } = useBytePassClaims();
   const isPremiumUser = useIsPremium();
   const { mutate: claimReward, isPending: isClaimPending } = useClaimReward();
 
@@ -271,6 +319,16 @@ export default function BytePassPage() {
   const userSolved = stats?.totalSolvedProblems ?? 0;
   const myRewards: IUserReward[] = rewardsData?.data ?? [];
 
+  const claimedTierSet = useMemo(() => {
+    const set = new Set<string>();
+    const list = passClaimsData?.data?.claims ?? [];
+    list.forEach((c) => set.add(`${c.level}-${c.track}`));
+    return set;
+  }, [passClaimsData]);
+
+  const streakRestoresCount =
+    passClaimsData?.data?.streakRestores ?? currentUser?.streakRestores ?? 0;
+
   const passProgressPercent = Math.min(
     100,
     Math.max(0, Math.round((userLevel / 50) * 100)),
@@ -288,7 +346,7 @@ export default function BytePassPage() {
     <TooltipProvider delayDuration={150}>
       <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-          {/* Clean Header (matching ShopPage) */}
+          {/* Clean Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-(--border-primary) dark:border-white/10">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
@@ -310,9 +368,9 @@ export default function BytePassPage() {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="right" className="max-w-xs text-xs">
-                      Progress from Level 1 to 50 by earning XP. Unlock Free
-                      rewards on the left track and PRO Pass rewards on the
-                      right track.
+                      Progress from Level 1 to 50 by earning XP. Collect XP,
+                      Byte Coins, Streak Restores, and click View on milestone
+                      rewards to preview badges, titles, and frames.
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -322,19 +380,33 @@ export default function BytePassPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {isAuth && (
-                <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                  <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-                  <div className="leading-none">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                      Level {userLevel}
-                    </span>
-                    <span className="text-sm font-black text-amber-600 dark:text-amber-300 tabular-nums">
-                      {totalPoints.toLocaleString()} XP
-                    </span>
+                <>
+                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25">
+                    <RotateCcw className="w-3.5 h-3.5 text-cyan-500" />
+                    <div className="leading-none">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Restores
+                      </span>
+                      <span className="text-sm font-black text-cyan-600 dark:text-cyan-400 tabular-nums">
+                        {streakRestoresCount}
+                      </span>
+                    </div>
                   </div>
-                </div>
+
+                  <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                    <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+                    <div className="leading-none">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                        Level {userLevel}
+                      </span>
+                      <span className="text-sm font-black text-amber-600 dark:text-amber-300 tabular-nums">
+                        {totalPoints.toLocaleString()} XP
+                      </span>
+                    </div>
+                  </div>
+                </>
               )}
 
               {isPremiumUser ? (
@@ -437,10 +509,11 @@ export default function BytePassPage() {
                   ? myRewards.find((r) => r.value === premiumKey)
                   : undefined;
 
-                const isUnlocked = tier.milestone
-                  ? userLevel >= tier.level &&
+                const isLevelReached = userLevel >= tier.level;
+                const isMilestoneUnlocked = tier.milestone
+                  ? isLevelReached &&
                     userSolved >= tier.milestone.problemsRequired
-                  : userLevel >= tier.level;
+                  : isLevelReached;
                 const isCurrentLevel = userLevel === tier.level;
 
                 return (
@@ -456,11 +529,14 @@ export default function BytePassPage() {
                             label={tier.freeLabel}
                             tag={tier.freeTag}
                             isPassTrack={false}
-                            isUnlocked={isUnlocked}
+                            isUnlocked={isMilestoneUnlocked}
                             isPremiumUser={isPremiumUser}
                             isAuth={isAuth}
                             milestoneReward={tier.milestone?.basic}
                             apiReward={basicApiReward}
+                            isPassTierClaimed={claimedTierSet.has(
+                              `${tier.level}-FREE`,
+                            )}
                             problemsRequired={tier.milestone?.problemsRequired}
                             level={tier.level}
                             onInspect={
@@ -470,7 +546,7 @@ export default function BytePassPage() {
                                       reward: tier.milestone!.basic,
                                       apiReward: basicApiReward,
                                       isPassTrack: false,
-                                      isUnlocked,
+                                      isUnlocked: isMilestoneUnlocked,
                                       level: tier.level,
                                       problemsRequired:
                                         tier.milestone!.problemsRequired,
@@ -482,7 +558,7 @@ export default function BytePassPage() {
                         <div
                           aria-hidden="true"
                           className={`hidden md:block w-3 h-[2px] shrink-0 ${
-                            isUnlocked
+                            isLevelReached
                               ? "bg-emerald-500/70"
                               : "bg-border dark:bg-white/10"
                           }`}
@@ -500,7 +576,7 @@ export default function BytePassPage() {
                             ? "w-10 h-10 rounded-xl text-xs"
                             : "w-8 h-8 rounded-full text-[11px]"
                         } ${
-                          isUnlocked
+                          isLevelReached
                             ? "border-emerald-400 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
                             : isCurrentLevel
                               ? "border-orange-500 text-orange-500 ring-3 ring-orange-500/20"
@@ -509,7 +585,7 @@ export default function BytePassPage() {
                                 : "border-border dark:border-white/15 text-muted-foreground"
                         }`}
                       >
-                        {tier.isMilestone && isUnlocked ? (
+                        {tier.isMilestone && isMilestoneUnlocked ? (
                           <Trophy className="w-4 h-4" />
                         ) : (
                           tier.level
@@ -525,7 +601,7 @@ export default function BytePassPage() {
                       <div
                         aria-hidden="true"
                         className={`hidden md:block w-3 h-[2px] shrink-0 ${
-                          isUnlocked && isPremiumUser
+                          isLevelReached && isPremiumUser
                             ? "bg-amber-400/80"
                             : "bg-border dark:bg-white/10"
                         }`}
@@ -535,11 +611,14 @@ export default function BytePassPage() {
                           label={tier.passLabel}
                           tag={tier.passTag}
                           isPassTrack={true}
-                          isUnlocked={isUnlocked}
+                          isUnlocked={isMilestoneUnlocked}
                           isPremiumUser={isPremiumUser}
                           isAuth={isAuth}
                           milestoneReward={tier.milestone?.premium}
                           apiReward={premiumApiReward}
+                          isPassTierClaimed={claimedTierSet.has(
+                            `${tier.level}-PASS`,
+                          )}
                           problemsRequired={tier.milestone?.problemsRequired}
                           level={tier.level}
                           onInspect={
@@ -549,7 +628,7 @@ export default function BytePassPage() {
                                     reward: tier.milestone!.premium,
                                     apiReward: premiumApiReward,
                                     isPassTrack: true,
-                                    isUnlocked,
+                                    isUnlocked: isMilestoneUnlocked,
                                     level: tier.level,
                                     problemsRequired:
                                       tier.milestone!.problemsRequired,
@@ -566,7 +645,7 @@ export default function BytePassPage() {
           </div>
         </div>
 
-        {/* Milestone Info & Claim Modal */}
+        {/* Milestone Live Preview & Claim Modal */}
         <Dialog
           open={Boolean(selectedMilestone)}
           onOpenChange={(open) => {
@@ -574,28 +653,49 @@ export default function BytePassPage() {
           }}
         >
           {selectedMilestone && (
-            <DialogContent className="sm:max-w-md rounded-2xl border border-border bg-card">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  {selectedMilestone.isPassTrack ? (
-                    <Crown className="w-5 h-5 text-amber-500" />
-                  ) : (
-                    <Gift className="w-5 h-5 text-emerald-500" />
-                  )}
-                  {selectedMilestone.reward.title}
-                </DialogTitle>
-                <DialogDescription>
-                  Level {selectedMilestone.level} •{" "}
-                  {selectedMilestone.isPassTrack ? "PRO Pass" : "Free Track"}
-                </DialogDescription>
-              </DialogHeader>
+            <DialogContent className="sm:max-w-md rounded-2xl border border-border bg-card overflow-hidden p-0">
+              {/* Studio Showcase Preview Stage */}
+              <div className="relative h-44 w-full bg-[#0b0c10] border-b border-border/60 dark:border-white/[0.06] flex items-center justify-center p-4">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_70%)]"
+                />
+                <div className="relative z-10 scale-115">
+                  <selectedMilestone.reward.icon className="" />
+                </div>
+              </div>
 
-              <div className="space-y-3 py-1">
-                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  {selectedMilestone.reward.description}
-                </p>
+              <div className="p-5 space-y-4">
+                <DialogHeader className="text-left space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
+                        selectedMilestone.isPassTrack
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      {selectedMilestone.isPassTrack ? (
+                        <Crown className="w-2.5 h-2.5" />
+                      ) : (
+                        <Gift className="w-2.5 h-2.5" />
+                      )}
+                      {selectedMilestone.isPassTrack ? "PRO Pass" : "Free Track"}
+                    </span>
+                  </div>
+                  <DialogTitle className="text-lg font-bold">
+                    {selectedMilestone.reward.title}
+                  </DialogTitle>
+                  <DialogDescription className="text-xs sm:text-sm leading-relaxed">
+                    {selectedMilestone.reward.description}
+                  </DialogDescription>
+                </DialogHeader>
 
-                <div className="rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10 p-3 space-y-1.5 text-xs">
+                <div className="rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10 p-3.5 space-y-1.5 text-xs">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Required Level</span>
                     <span className="font-bold text-foreground">
@@ -611,41 +711,41 @@ export default function BytePassPage() {
                     </span>
                   </div>
                 </div>
-              </div>
 
-              <DialogFooter className="gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedMilestone(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-border text-muted-foreground hover:text-foreground cursor-pointer"
-                >
-                  Close
-                </button>
-
-                {selectedMilestone.isPassTrack && !isPremiumUser ? (
-                  <Link
-                    to="/pricing"
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-amber-500 to-orange-500 text-white"
-                  >
-                    Unlock PRO Pass
-                  </Link>
-                ) : selectedMilestone.apiReward &&
-                  (selectedMilestone.apiReward.eligible ||
-                    selectedMilestone.isUnlocked) &&
-                  !selectedMilestone.apiReward.claimed ? (
+                <DialogFooter className="gap-2">
                   <button
                     type="button"
-                    disabled={isClaimPending}
-                    onClick={() => {
-                      claimReward(selectedMilestone.apiReward!.id);
-                      setSelectedMilestone(null);
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white hover:bg-emerald-600 cursor-pointer disabled:opacity-60"
+                    onClick={() => setSelectedMilestone(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-border text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    Claim Reward
+                    Close
                   </button>
-                ) : null}
-              </DialogFooter>
+
+                  {selectedMilestone.isPassTrack && !isPremiumUser ? (
+                    <Link
+                      to="/pricing"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-amber-500 to-orange-500 text-white"
+                    >
+                      Unlock PRO Pass
+                    </Link>
+                  ) : selectedMilestone.apiReward &&
+                    (selectedMilestone.apiReward.eligible ||
+                      selectedMilestone.isUnlocked) &&
+                    !selectedMilestone.apiReward.claimed ? (
+                    <button
+                      type="button"
+                      disabled={isClaimPending}
+                      onClick={() => {
+                        claimReward(selectedMilestone.apiReward!.id);
+                        setSelectedMilestone(null);
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white hover:bg-emerald-600 cursor-pointer disabled:opacity-60"
+                    >
+                      Claim Reward
+                    </button>
+                  ) : null}
+                </DialogFooter>
+              </div>
             </DialogContent>
           )}
         </Dialog>
