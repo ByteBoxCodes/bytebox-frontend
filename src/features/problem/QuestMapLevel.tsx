@@ -40,7 +40,17 @@ interface FlowNode {
   stageLabel: string;
 }
 
-type FlowRow = FlowNode[];
+type SlotContent =
+  | { kind: "nodes"; nodes: FlowNode[] }
+  | { kind: "chest" };
+
+interface SerpentineRow {
+  direction: "ltr" | "rtl";
+  /** Indexed by visual column 0 (left), 1 (center), 2 (right) */
+  columns: [SlotContent | null, SlotContent | null, SlotContent | null];
+  /** Column index where this row ends (0, 1, or 2) */
+  endCol: 0 | 1 | 2;
+}
 
 function getTopicIcon(name: string) {
   const lowerName = name.toLowerCase();
@@ -85,31 +95,82 @@ function getDifficultyBadgeStyle(diff: Difficulty) {
 }
 
 /**
- * Arranges problems into an alternating diamond flowchart:
- * 1 (A) -> 2 (B, C) -> 1 (D) -> 2 (E, F) -> ...
+ * Packs problems into slots (mostly 1 problem, with occasional 2-problem
+ * parallel branches in the middle of a row so A -> (B, C) -> D flows cleanly),
+ * then lays them out 3 slots per row in a Z-shape (LTR then RTL) ending at the Chest.
  */
-function buildFlowRows(problems: IProblemList[], levelNumber: number): FlowRow[] {
-  const rows: FlowRow[] = [];
+function buildSerpentineRows(
+  problems: IProblemList[],
+  levelNumber: number,
+): SerpentineRow[] {
+  if (problems.length === 0) return [];
+
+  const slots: SlotContent[] = [];
   let i = 0;
-  let takePair = false;
+
+  // Pick deterministic branch points (e.g. middle slot of rows, ~every 5 problems)
+  // only when there is a previous slot and a next problem so A -> (B, C) -> D always has A and D.
+  const branchOffset = (levelNumber % 2) + 1; // 1 or 2
 
   while (i < problems.length) {
-    if (takePair && i + 1 < problems.length) {
-      rows.push([
-        { problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` },
-        { problem: problems[i + 1], stageLabel: `${levelNumber}.${i + 2}` },
-      ]);
+    const slotPosInRow = slots.length % 3;
+    const isMiddleSlot = slotPosInRow === 1;
+    const hasEnoughAfter = i + 2 < problems.length;
+    const shouldBranch =
+      isMiddleSlot &&
+      hasEnoughAfter &&
+      (slots.length + branchOffset) % 3 === 1;
+
+    if (shouldBranch) {
+      slots.push({
+        kind: "nodes",
+        nodes: [
+          { problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` },
+          { problem: problems[i + 1], stageLabel: `${levelNumber}.${i + 2}` },
+        ],
+      });
       i += 2;
     } else {
-      rows.push([
-        { problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` },
-      ]);
+      slots.push({
+        kind: "nodes",
+        nodes: [{ problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` }],
+      });
       i += 1;
     }
-    takePair = !takePair;
+  }
+
+  slots.push({ kind: "chest" });
+
+  const rows: SerpentineRow[] = [];
+  for (let r = 0; r < slots.length; r += 3) {
+    const rowIdx = rows.length;
+    const direction: "ltr" | "rtl" = rowIdx % 2 === 0 ? "ltr" : "rtl";
+    const chunk = slots.slice(r, r + 3);
+    const columns: [SlotContent | null, SlotContent | null, SlotContent | null] =
+      [null, null, null];
+
+    let endCol: 0 | 1 | 2 = direction === "ltr" ? 0 : 2;
+    chunk.forEach((slot, idx) => {
+      const col = (direction === "ltr" ? idx : 2 - idx) as 0 | 1 | 2;
+      columns[col] = slot;
+      endCol = col;
+    });
+
+    rows.push({ direction, columns, endCol });
   }
 
   return rows;
+}
+
+function isSlotSolved(slot: SlotContent | null, isLevelCleared: boolean) {
+  if (!slot) return false;
+  if (slot.kind === "chest") return isLevelCleared;
+  return slot.nodes.every((n) => n.problem.solved);
+}
+
+function slotHasActive(slot: SlotContent | null, activeProblemId?: string) {
+  if (!slot || slot.kind !== "nodes" || !activeProblemId) return false;
+  return slot.nodes.some((n) => n.problem.id === activeProblemId);
 }
 
 export default function QuestMapLevel({
@@ -137,7 +198,7 @@ export default function QuestMapLevel({
     return true;
   });
 
-  const flowRows = buildFlowRows(filteredProblems, levelNumber);
+  const serpentineRows = buildSerpentineRows(filteredProblems, levelNumber);
 
   const totalCount = topic.totalProblems || sortedProblems.length;
   const solvedCount =
@@ -247,7 +308,7 @@ export default function QuestMapLevel({
         </button>
       </div>
 
-      {/* Sub-Levels Diamond Branching Flowchart */}
+      {/* Z-Shape Serpentine Flowchart */}
       <AnimatePresence initial={false}>
         {isExpanded && (
           <motion.div
@@ -257,125 +318,197 @@ export default function QuestMapLevel({
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="max-w-3xl mx-auto px-4 py-8 flex flex-col items-center">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
               {isLoading ? (
-                <div className="flex flex-col items-center gap-6 py-4">
-                  <div className="w-64 h-14 rounded-2xl bg-muted/60 dark:bg-white/[0.05] animate-pulse border border-border/50" />
-                  <div className="flex gap-6">
-                    <div className="w-56 h-14 rounded-2xl bg-muted/60 dark:bg-white/[0.05] animate-pulse border border-border/50" />
-                    <div className="w-56 h-14 rounded-2xl bg-muted/60 dark:bg-white/[0.05] animate-pulse border border-border/50" />
-                  </div>
-                  <div className="w-64 h-14 rounded-2xl bg-muted/60 dark:bg-white/[0.05] animate-pulse border border-border/50" />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-2">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="h-14 rounded-2xl bg-muted/60 dark:bg-white/[0.05] animate-pulse border border-border/50"
+                    />
+                  ))}
                 </div>
-              ) : flowRows.length === 0 ? (
-                <div className="py-8 text-center">
+              ) : filteredProblems.length === 0 ? (
+                <div className="py-6 text-center">
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-border dark:border-white/15 text-xs text-muted-foreground">
                     <Sparkles className="w-3.5 h-3.5" />
                     No stages match the active filter in this level.
                   </div>
                 </div>
               ) : (
-                <div className="w-full max-w-[660px] flex flex-col items-center">
-                  {flowRows.map((row, rowIdx) => {
-                    const nextRow = flowRows[rowIdx + 1];
-                    const isPairRow = row.length === 2;
+                <>
+                  {/* Desktop / Tablet: 3-Column Z-Shape Serpentine Flowchart */}
+                  <div className="hidden md:flex flex-col">
+                    {serpentineRows.map((row, rowIdx) => {
+                      const nextRow = serpentineRows[rowIdx + 1];
+                      const [col0, col1, col2] = row.columns;
 
-                    return (
-                      <div
-                        key={row.map((n) => n.problem.id).join("-")}
-                        className="w-full flex flex-col items-center"
-                      >
-                        {/* Flowchart Row: 1 centered node OR 2 side-by-side nodes */}
-                        <div
-                          className={
-                            isPairRow
-                              ? "w-full grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 justify-items-center"
-                              : "w-full flex justify-center"
-                          }
-                        >
-                          {row.map((node, colIdx) => (
-                            <SubLevelNode
-                              key={node.problem.id}
-                              problem={node.problem}
-                              stageLabel={node.stageLabel}
-                              isCurrent={node.problem.id === activeProblemId}
-                              delay={Math.min((rowIdx * 2 + colIdx) * 0.03, 0.25)}
+                      return (
+                        <div key={rowIdx} className="flex flex-col">
+                          {/* 5-track Grid: Slot 0 | Conn 0-1 | Slot 1 | Conn 1-2 | Slot 2 */}
+                          <div className="grid grid-cols-[1fr_44px_1fr_44px_1fr] items-center">
+                            <SlotCell
+                              slot={col0}
+                              activeProblemId={activeProblemId}
+                              isLevelCleared={isLevelCleared}
+                              levelNumber={levelNumber}
+                              totalCount={totalCount}
+                              solvedCount={solvedCount}
+                              totalTopicXp={totalTopicXp}
                             />
-                          ))}
+
+                            <HorizontalConnector
+                              leftSlot={col0}
+                              rightSlot={col1}
+                              direction={row.direction}
+                              activeProblemId={activeProblemId}
+                              isLevelCleared={isLevelCleared}
+                            />
+
+                            <SlotCell
+                              slot={col1}
+                              activeProblemId={activeProblemId}
+                              isLevelCleared={isLevelCleared}
+                              levelNumber={levelNumber}
+                              totalCount={totalCount}
+                              solvedCount={solvedCount}
+                              totalTopicXp={totalTopicXp}
+                            />
+
+                            <HorizontalConnector
+                              leftSlot={col1}
+                              rightSlot={col2}
+                              direction={row.direction}
+                              activeProblemId={activeProblemId}
+                              isLevelCleared={isLevelCleared}
+                            />
+
+                            <SlotCell
+                              slot={col2}
+                              activeProblemId={activeProblemId}
+                              isLevelCleared={isLevelCleared}
+                              levelNumber={levelNumber}
+                              totalCount={totalCount}
+                              solvedCount={solvedCount}
+                              totalTopicXp={totalTopicXp}
+                            />
+                          </div>
+
+                          {/* Vertical Turn Connector between Row r and Row r+1 */}
+                          {nextRow && (
+                            <div className="grid grid-cols-[1fr_44px_1fr_44px_1fr] h-11">
+                              <div className="flex justify-center">
+                                {row.endCol === 0 && (
+                                  <VerticalTurnConnector
+                                    fromSlot={col0}
+                                    toSlot={nextRow.columns[0]}
+                                    activeProblemId={activeProblemId}
+                                    isLevelCleared={isLevelCleared}
+                                  />
+                                )}
+                              </div>
+                              <div />
+                              <div />
+                              <div />
+                              <div className="flex justify-center">
+                                {row.endCol === 2 && (
+                                  <VerticalTurnConnector
+                                    fromSlot={col2}
+                                    toSlot={nextRow.columns[2]}
+                                    activeProblemId={activeProblemId}
+                                    isLevelCleared={isLevelCleared}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          )}
                         </div>
+                      );
+                    })}
+                  </div>
 
-                        {/* Branch / Merge / Chest Connector */}
-                        {nextRow ? (
-                          <FlowConnector
-                            fromRow={row}
-                            toRow={nextRow}
-                            activeProblemId={activeProblemId}
+                  {/* Mobile: Compact Vertical Flow */}
+                  <div className="md:hidden flex flex-col items-center">
+                    {filteredProblems.map((problem, idx) => {
+                      const isCurrent = problem.id === activeProblemId;
+                      return (
+                        <div
+                          key={problem.id}
+                          className="w-full flex flex-col items-center"
+                        >
+                          <SubLevelNode
+                            problem={problem}
+                            stageLabel={`${levelNumber}.${idx + 1}`}
+                            isCurrent={isCurrent}
+                            delay={Math.min(idx * 0.03, 0.2)}
                           />
-                        ) : (
-                          <FlowConnector
-                            fromRow={row}
-                            toRow={null}
-                            activeProblemId={activeProblemId}
-                            isChestLit={isLevelCleared}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {/* End-of-Level Milestone Treasure Chest */}
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true, margin: "-30px" }}
-                    transition={{ type: "spring", stiffness: 220, damping: 20 }}
-                    className={`relative flex items-center gap-3 px-4 py-2.5 rounded-2xl border transition-all ${
-                      isLevelCleared
-                        ? "bg-linear-to-r from-amber-500/20 via-orange-500/15 to-amber-500/10 border-amber-400/50 shadow-[0_0_25px_rgba(245,158,11,0.2)]"
-                        : "bg-card/60 dark:bg-white/[0.03] border-dashed border-border dark:border-white/15 opacity-85"
-                    }`}
-                  >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                        isLevelCleared
-                          ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
-                          : "bg-muted dark:bg-white/10 text-muted-foreground"
-                      }`}
-                    >
-                      {isLevelCleared ? (
-                        <Gift className="w-4 h-4" />
-                      ) : (
-                        <Lock className="w-4 h-4" />
-                      )}
-                    </div>
-                    <div className="text-left">
-                      <p
-                        className={`text-xs font-bold ${
-                          isLevelCleared
-                            ? "text-amber-600 dark:text-amber-300"
-                            : "text-muted-foreground"
-                        }`}
-                      >
-                        {isLevelCleared
-                          ? `Level ${levelNumber} Mastery Unlocked!`
-                          : `Level ${levelNumber} Chest`}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {isLevelCleared
-                          ? `${totalTopicXp} XP earned across ${totalCount} stages`
-                          : `Complete ${totalCount - solvedCount} more stage${
-                              totalCount - solvedCount === 1 ? "" : "s"
-                            } to unlock`}
-                      </p>
-                    </div>
-                  </motion.div>
-                </div>
+                          <div className="h-5 border-l-2 border-dashed border-border dark:border-white/15" />
+                        </div>
+                      );
+                    })}
+                    <ChestNode
+                      isLevelCleared={isLevelCleared}
+                      levelNumber={levelNumber}
+                      totalCount={totalCount}
+                      solvedCount={solvedCount}
+                      totalTopicXp={totalTopicXp}
+                    />
+                  </div>
+                </>
               )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
     </section>
+  );
+}
+
+function SlotCell({
+  slot,
+  activeProblemId,
+  isLevelCleared,
+  levelNumber,
+  totalCount,
+  solvedCount,
+  totalTopicXp,
+}: {
+  slot: SlotContent | null;
+  activeProblemId?: string;
+  isLevelCleared: boolean;
+  levelNumber: number;
+  totalCount: number;
+  solvedCount: number;
+  totalTopicXp: number;
+}) {
+  if (!slot) return <div />;
+
+  if (slot.kind === "chest") {
+    return (
+      <div className="flex justify-center">
+        <ChestNode
+          isLevelCleared={isLevelCleared}
+          levelNumber={levelNumber}
+          totalCount={totalCount}
+          solvedCount={solvedCount}
+          totalTopicXp={totalTopicXp}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5 items-center">
+      {slot.nodes.map((node, i) => (
+        <SubLevelNode
+          key={node.problem.id}
+          problem={node.problem}
+          stageLabel={node.stageLabel}
+          isCurrent={node.problem.id === activeProblemId}
+          delay={i * 0.04}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -395,23 +528,22 @@ function SubLevelNode({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14, scale: 0.95 }}
+      initial={{ opacity: 0, y: 10, scale: 0.96 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
-      viewport={{ once: true, margin: "-30px" }}
+      viewport={{ once: true, margin: "-20px" }}
       transition={{
         type: "spring",
         stiffness: 260,
         damping: 22,
         delay,
       }}
-      className="relative w-full max-w-[290px]"
+      className="relative w-full"
     >
-      {/* Pulsing Double Halo for Current Active Stage */}
       {isCurrent && (
         <motion.div
           aria-hidden="true"
           animate={{
-            scale: [1, 1.04, 1],
+            scale: [1, 1.03, 1],
             opacity: [0.55, 0.9, 0.55],
           }}
           transition={{
@@ -419,13 +551,13 @@ function SubLevelNode({
             repeat: Infinity,
             ease: "easeInOut",
           }}
-          className="absolute -inset-1.5 rounded-[20px] border-2 border-orange-500/45 bg-orange-500/5 pointer-events-none"
+          className="absolute -inset-1 rounded-[18px] border-2 border-orange-500/50 bg-orange-500/5 pointer-events-none"
         />
       )}
 
       <Link
         to={`/problem/${problem.id}`}
-        className={`group relative flex items-center gap-3 px-3.5 py-2.5 rounded-2xl border transition-all duration-200 w-full shadow-md hover:-translate-y-0.5 hover:shadow-xl ${
+        className={`group relative flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all duration-200 w-full shadow-sm hover:-translate-y-0.5 hover:shadow-lg ${
           isCurrent
             ? "bg-linear-to-r from-orange-500/18 via-orange-500/10 to-card dark:to-[#1d1918] border-orange-500/60 shadow-orange-500/15"
             : isSolved
@@ -434,18 +566,18 @@ function SubLevelNode({
         }`}
       >
         <div
-          className={`relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-transform group-hover:scale-110 ${
+          className={`relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-[11px] transition-transform group-hover:scale-110 ${
             isCurrent
-              ? "bg-orange-500 text-white shadow-[0_0_16px_rgba(249,115,22,0.55)]"
+              ? "bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]"
               : isSolved
-                ? "bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.45)]"
+                ? "bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]"
                 : "bg-muted dark:bg-white/10 text-muted-foreground group-hover:text-foreground"
           }`}
         >
           {isSolved ? (
-            <Check className="w-4 h-4 stroke-[3]" />
+            <Check className="w-3.5 h-3.5 stroke-[3]" />
           ) : isCurrent ? (
-            <Play className="w-4 h-4 fill-current ml-0.5" />
+            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
           ) : (
             <span className="tabular-nums">{stageLabel}</span>
           )}
@@ -453,7 +585,7 @@ function SubLevelNode({
 
         <div className="flex-1 min-w-0">
           <span
-            className={`block text-sm font-semibold truncate ${
+            className={`block text-xs sm:text-[13px] font-semibold truncate ${
               isCurrent
                 ? "text-orange-600 dark:text-orange-300"
                 : isSolved
@@ -464,20 +596,20 @@ function SubLevelNode({
             {problem.title}
           </span>
 
-          <div className="flex items-center gap-2 mt-0.5">
+          <div className="flex items-center gap-1.5 mt-0.5">
             <span
-              className={`text-[10px] font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider ${getDifficultyBadgeStyle(
+              className={`text-[9px] font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider ${getDifficultyBadgeStyle(
                 problem.difficulty,
               )}`}
             >
               {problem.difficulty}
             </span>
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
-              <Zap className="w-3 h-3 text-amber-500 fill-amber-500" />
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
+              <Zap className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
               {xp} XP
             </span>
             {isCurrent && (
-              <span className="ml-auto text-[10px] font-black uppercase tracking-widest text-orange-500 animate-pulse">
+              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-orange-500 animate-pulse">
                 Play
               </span>
             )}
@@ -488,127 +620,202 @@ function SubLevelNode({
   );
 }
 
-interface BranchCurve {
-  d: string;
-  isSolvedPath: boolean;
-  isCurrentPath: boolean;
+function ChestNode({
+  isLevelCleared,
+  levelNumber,
+  totalCount,
+  solvedCount,
+  totalTopicXp,
+}: {
+  isLevelCleared: boolean;
+  levelNumber: number;
+  totalCount: number;
+  solvedCount: number;
+  totalTopicXp: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.94 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      viewport={{ once: true, margin: "-20px" }}
+      transition={{ type: "spring", stiffness: 220, damping: 20 }}
+      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all ${
+        isLevelCleared
+          ? "bg-linear-to-r from-amber-500/20 via-orange-500/15 to-amber-500/10 border-amber-400/50 shadow-[0_0_20px_rgba(245,158,11,0.2)]"
+          : "bg-card/60 dark:bg-white/[0.03] border-dashed border-border dark:border-white/15 opacity-85"
+      }`}
+    >
+      <div
+        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+          isLevelCleared
+            ? "bg-amber-500 text-white shadow-md shadow-amber-500/30"
+            : "bg-muted dark:bg-white/10 text-muted-foreground"
+        }`}
+      >
+        {isLevelCleared ? (
+          <Gift className="w-4 h-4" />
+        ) : (
+          <Lock className="w-3.5 h-3.5" />
+        )}
+      </div>
+      <div className="min-w-0 text-left">
+        <p
+          className={`text-xs font-bold truncate ${
+            isLevelCleared
+              ? "text-amber-600 dark:text-amber-300"
+              : "text-muted-foreground"
+          }`}
+        >
+          {isLevelCleared
+            ? `Level ${levelNumber} Cleared!`
+            : `Level ${levelNumber} Chest`}
+        </p>
+        <p className="text-[10px] text-muted-foreground truncate">
+          {isLevelCleared
+            ? `${totalTopicXp} XP earned`
+            : `${totalCount - solvedCount} stage${
+                totalCount - solvedCount === 1 ? "" : "s"
+              } left`}
+        </p>
+      </div>
+    </motion.div>
+  );
 }
 
-function FlowConnector({
-  fromRow,
-  toRow,
+function HorizontalConnector({
+  leftSlot,
+  rightSlot,
+  direction,
   activeProblemId,
-  isChestLit = false,
+  isLevelCleared,
 }: {
-  fromRow: FlowRow;
-  toRow: FlowRow | null;
+  leftSlot: SlotContent | null;
+  rightSlot: SlotContent | null;
+  direction: "ltr" | "rtl";
   activeProblemId?: string;
-  isChestLit?: boolean;
+  isLevelCleared: boolean;
 }) {
-  // Desktop viewBox: 600 wide x 52 tall
-  // Single node center = 300; Left pair center = 144; Right pair center = 456
-  const LEFT_X = 144;
-  const CENTER_X = 300;
-  const RIGHT_X = 456;
-  const H = 52;
-  const MID_Y = H / 2;
+  if (!leftSlot || !rightSlot) return <div />;
 
-  const curves: BranchCurve[] = [];
+  const srcSlot = direction === "ltr" ? leftSlot : rightSlot;
+  const dstSlot = direction === "ltr" ? rightSlot : leftSlot;
 
-  if (fromRow.length === 1 && toRow && toRow.length === 2) {
-    // Split: A -> (B, C)
-    const srcSolved = fromRow[0].problem.solved;
-    curves.push({
-      d: `M ${CENTER_X} 0 C ${CENTER_X} ${MID_Y}, ${LEFT_X} ${MID_Y}, ${LEFT_X} ${H}`,
-      isSolvedPath: srcSolved && toRow[0].problem.solved,
-      isCurrentPath: toRow[0].problem.id === activeProblemId,
-    });
-    curves.push({
-      d: `M ${CENTER_X} 0 C ${CENTER_X} ${MID_Y}, ${RIGHT_X} ${MID_Y}, ${RIGHT_X} ${H}`,
-      isSolvedPath: srcSolved && toRow[1].problem.solved,
-      isCurrentPath: toRow[1].problem.id === activeProblemId,
-    });
-  } else if (fromRow.length === 2 && (!toRow || toRow.length === 1)) {
-    // Merge: (B, C) -> D (or Chest)
-    const targetIsActive = toRow ? toRow[0].problem.id === activeProblemId : false;
-    const targetSolved = toRow ? toRow[0].problem.solved : isChestLit;
+  const isSplit =
+    srcSlot.kind === "nodes" &&
+    srcSlot.nodes.length === 1 &&
+    dstSlot.kind === "nodes" &&
+    dstSlot.nodes.length === 2;
+  const isMerge =
+    srcSlot.kind === "nodes" &&
+    srcSlot.nodes.length === 2 &&
+    (dstSlot.kind === "chest" ||
+      (dstSlot.kind === "nodes" && dstSlot.nodes.length === 1));
 
-    curves.push({
-      d: `M ${LEFT_X} 0 C ${LEFT_X} ${MID_Y}, ${CENTER_X} ${MID_Y}, ${CENTER_X} ${H}`,
-      isSolvedPath: fromRow[0].problem.solved && targetSolved,
-      isCurrentPath: fromRow[0].problem.solved && targetIsActive,
-    });
-    curves.push({
-      d: `M ${RIGHT_X} 0 C ${RIGHT_X} ${MID_Y}, ${CENTER_X} ${MID_Y}, ${CENTER_X} ${H}`,
-      isSolvedPath: fromRow[1].problem.solved && targetSolved,
-      isCurrentPath: fromRow[1].problem.solved && targetIsActive,
-    });
+  const srcSolved = isSlotSolved(srcSlot, isLevelCleared);
+  const dstActive = slotHasActive(dstSlot, activeProblemId);
+  const dstSolved = isSlotSolved(dstSlot, isLevelCleared);
+  const isLit = srcSolved && dstSolved;
+
+  // ViewBox: 44 wide x 88 tall (center y=44; top branch y=18, bottom branch y=70)
+  const paths: string[] = [];
+  if (isSplit) {
+    if (direction === "ltr") {
+      paths.push("M 0 44 C 22 44, 22 18, 44 18");
+      paths.push("M 0 44 C 22 44, 22 70, 44 70");
+    } else {
+      paths.push("M 44 44 C 22 44, 22 18, 0 18");
+      paths.push("M 44 44 C 22 44, 22 70, 0 70");
+    }
+  } else if (isMerge) {
+    if (direction === "ltr") {
+      paths.push("M 0 18 C 22 18, 22 44, 44 44");
+      paths.push("M 0 70 C 22 70, 22 44, 44 44");
+    } else {
+      paths.push("M 44 18 C 22 18, 22 44, 0 44");
+      paths.push("M 44 70 C 22 70, 22 44, 0 44");
+    }
   } else {
-    // Direct 1 -> 1 (or 1 -> Chest)
-    const targetIsActive = toRow ? toRow[0].problem.id === activeProblemId : false;
-    const targetSolved = toRow ? toRow[0].problem.solved : isChestLit;
-    curves.push({
-      d: `M ${CENTER_X} 0 L ${CENTER_X} ${H}`,
-      isSolvedPath: fromRow[0].problem.solved && targetSolved,
-      isCurrentPath: targetIsActive,
-    });
+    paths.push(direction === "ltr" ? "M 0 44 L 44 44" : "M 44 44 L 0 44");
   }
 
-  const anyLit = curves.some((c) => c.isSolvedPath);
-  const anyCurrent = curves.some((c) => c.isCurrentPath);
+  return (
+    <div className="w-full h-[88px] flex items-center pointer-events-none select-none">
+      <svg
+        viewBox="0 0 44 88"
+        preserveAspectRatio="none"
+        className="w-full h-full overflow-visible"
+        fill="none"
+      >
+        {paths.map((d, idx) => (
+          <motion.path
+            key={idx}
+            d={d}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeDasharray="5 5"
+            className={
+              dstActive
+                ? "stroke-orange-500"
+                : isLit
+                  ? "stroke-emerald-500/80"
+                  : "stroke-border dark:stroke-white/20"
+            }
+            animate={
+              dstActive || isLit ? { strokeDashoffset: [0, -20] } : undefined
+            }
+            transition={
+              dstActive || isLit
+                ? { duration: 1.3, repeat: Infinity, ease: "linear" }
+                : undefined
+            }
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function VerticalTurnConnector({
+  fromSlot,
+  toSlot,
+  activeProblemId,
+  isLevelCleared,
+}: {
+  fromSlot: SlotContent | null;
+  toSlot: SlotContent | null;
+  activeProblemId?: string;
+  isLevelCleared: boolean;
+}) {
+  const isLit =
+    isSlotSolved(fromSlot, isLevelCleared) &&
+    isSlotSolved(toSlot, isLevelCleared);
+  const isCurrent = slotHasActive(toSlot, activeProblemId);
 
   return (
-    <>
-      {/* Mobile vertical dashed connector */}
-      <div className="sm:hidden flex justify-center w-full h-6 pointer-events-none select-none">
-        <div
-          className={`w-0.5 h-full border-l-2 border-dashed ${
-            anyCurrent
-              ? "border-orange-500"
-              : anyLit
-                ? "border-emerald-500/75"
-                : "border-border dark:border-white/15"
-          }`}
-        />
-      </div>
-
-      {/* Desktop branching/merging SVG flowchart connector */}
-      <div className="hidden sm:block w-full h-[52px] pointer-events-none select-none">
-        <svg
-          viewBox={`0 0 600 ${H}`}
-          preserveAspectRatio="none"
-          className="w-full h-full overflow-visible"
-          fill="none"
-        >
-          {curves.map((curve, idx) => {
-            const active = curve.isCurrentPath || curve.isSolvedPath;
-            return (
-              <motion.path
-                key={idx}
-                d={curve.d}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeDasharray="6 6"
-                className={
-                  curve.isCurrentPath
-                    ? "stroke-orange-500"
-                    : curve.isSolvedPath
-                      ? "stroke-emerald-500/80"
-                      : "stroke-border dark:stroke-white/15"
-                }
-                animate={
-                  active ? { strokeDashoffset: [0, -24] } : undefined
-                }
-                transition={
-                  active
-                    ? { duration: 1.4, repeat: Infinity, ease: "linear" }
-                    : undefined
-                }
-              />
-            );
-          })}
-        </svg>
-      </div>
-    </>
+    <svg
+      viewBox="0 0 12 44"
+      className="w-3 h-11 overflow-visible pointer-events-none select-none"
+      fill="none"
+    >
+      <motion.path
+        d="M 6 0 L 6 44"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeDasharray="5 5"
+        className={
+          isCurrent
+            ? "stroke-orange-500"
+            : isLit
+              ? "stroke-emerald-500/80"
+              : "stroke-border dark:stroke-white/20"
+        }
+        animate={isCurrent || isLit ? { strokeDashoffset: [0, -20] } : undefined}
+        transition={
+          isCurrent || isLit
+            ? { duration: 1.3, repeat: Infinity, ease: "linear" }
+            : undefined
+        }
+      />
+    </svg>
   );
 }
