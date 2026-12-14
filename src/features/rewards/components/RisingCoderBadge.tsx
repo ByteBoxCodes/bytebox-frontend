@@ -14,16 +14,4 @@ export const RisingCoderIcon: React.FC<{ className?: string }> = ({
   />
 );
 
-export const RisingCoderProIcon: React.FC<{ className?: string }> = ({
-  className,
-}) => (
-  <HexBadge
-    label="Rising Coder"
-    icon={Sparkles}
-    theme="cyan"
-    animated={true}
-    className={className}
-  />
-);
-
 export default RisingCoderIcon;

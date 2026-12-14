@@ -5,6 +5,7 @@ import {
   Award,
   Check,
   Crown,
+  Flame,
   Info,
   Lock,
   Sparkles,
@@ -45,8 +46,9 @@ interface CollectibleItem {
   reward: Reward;
   category: Exclude<CollectibleCategory, "ALL">;
   isPro: boolean;
-  requiredLevel: number;
-  problemsRequired: number;
+  requiredLevel?: number;
+  problemsRequired?: number;
+  requiredStreak?: number;
 }
 
 function findRewardKey(title: string): string {
@@ -57,12 +59,11 @@ function findRewardKey(title: string): string {
 }
 
 function inferCategory(key: string): Exclude<CollectibleCategory, "ALL"> {
-  if (key.includes("border-frame") || key.endsWith("-frame")) {
+  if (key.endsWith("-frame")) {
     return "AVATAR";
   }
   if (
     key.startsWith("streak-") ||
-    key === "daily-ace" ||
     key === "algorithm-knight" ||
     key === "byte-guardian" ||
     key === "first-try-ace" ||
@@ -75,20 +76,11 @@ function inferCategory(key: string): Exclude<CollectibleCategory, "ALL"> {
 
 const EXTRA_COLLECTIBLES: CollectibleItem[] = [
   {
-    key: "streak-50",
-    reward: REWARD_MAP["streak-50"],
+    key: "streak-7",
+    reward: REWARD_MAP["streak-7"],
     category: "BADGE",
     isPro: false,
-    requiredLevel: 5,
-    problemsRequired: 5,
-  },
-  {
-    key: "daily-ace",
-    reward: REWARD_MAP["daily-ace"],
-    category: "BADGE",
-    isPro: false,
-    requiredLevel: 8,
-    problemsRequired: 10,
+    requiredStreak: 7,
   },
   {
     key: "night-owl",
@@ -99,36 +91,18 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
     problemsRequired: 15,
   },
   {
-    key: "streak-100",
-    reward: REWARD_MAP["streak-100"],
+    key: "streak-15",
+    reward: REWARD_MAP["streak-15"],
     category: "BADGE",
-    isPro: true,
-    requiredLevel: 18,
-    problemsRequired: 25,
-  },
-  {
-    key: "border-frame-1",
-    reward: REWARD_MAP["border-frame-1"],
-    category: "AVATAR",
     isPro: false,
-    requiredLevel: 22,
-    problemsRequired: 30,
+    requiredStreak: 15,
   },
   {
-    key: "animated-border-frame",
-    reward: REWARD_MAP["animated-border-frame"],
-    category: "AVATAR",
-    isPro: true,
-    requiredLevel: 26,
-    problemsRequired: 38,
-  },
-  {
-    key: "animated-rising-coder",
-    reward: REWARD_MAP["animated-rising-coder"],
-    category: "TITLE",
-    isPro: true,
-    requiredLevel: 28,
-    problemsRequired: 42,
+    key: "streak-30",
+    reward: REWARD_MAP["streak-30"],
+    category: "BADGE",
+    isPro: false,
+    requiredStreak: 30,
   },
   {
     key: "binary-titan",
@@ -161,14 +135,6 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
     isPro: true,
     requiredLevel: 45,
     problemsRequired: 100,
-  },
-  {
-    key: "streak-365",
-    reward: REWARD_MAP["streak-365"],
-    category: "BADGE",
-    isPro: true,
-    requiredLevel: 48,
-    problemsRequired: 110,
   },
 ];
 
@@ -204,7 +170,11 @@ const COLLECTIBLES: CollectibleItem[] = [
     return items;
   }),
   ...EXTRA_COLLECTIBLES,
-].sort((a, b) => a.requiredLevel - b.requiredLevel);
+].sort(
+  (a, b) =>
+    (a.requiredStreak ?? a.requiredLevel ?? 0) -
+    (b.requiredStreak ?? b.requiredLevel ?? 0),
+);
 
 const CATEGORY_TABS: { key: CollectibleCategory; label: string }[] = [
   { key: "ALL", label: "All" },
@@ -237,6 +207,12 @@ export default function RewardsPage() {
     currentUser?.levelXp,
   ).level;
   const userSolved = stats?.totalSolvedProblems ?? 0;
+  const userMaxStreak = Math.max(
+    currentUser?.maxStreak ?? 0,
+    currentUser?.currentStreak ?? 0,
+    stats?.maxStreak ?? 0,
+    stats?.currentStreak ?? 0,
+  );
   const myRewards: IUserReward[] = useMemo(
     () => (Array.isArray(rewardsData?.data) ? rewardsData.data : []),
     [rewardsData],
@@ -392,10 +368,11 @@ export default function RewardsPage() {
                 const lockedByPro = item.isPro && !isPremiumUser;
                 const isClaimed = api?.claimed ?? false;
                 const isEquipped = api?.equipped ?? false;
-                const levelMet =
-                  userLevel >= item.requiredLevel &&
-                  userSolved >= item.problemsRequired;
-                const isEligible = api?.eligible ?? levelMet;
+                const conditionMet = item.requiredStreak
+                  ? userMaxStreak >= item.requiredStreak
+                  : userLevel >= (item.requiredLevel ?? 1) &&
+                    userSolved >= (item.problemsRequired ?? 0);
+                const isEligible = api?.eligible ?? conditionMet;
                 const canClaim = Boolean(
                   api && isEligible && !isClaimed && !lockedByPro,
                 );
@@ -471,8 +448,9 @@ export default function RewardsPage() {
                             {item.reward.description}
                           </p>
                           <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 pt-0.5">
-                            Requires Lvl {item.requiredLevel} •{" "}
-                            {item.problemsRequired} solved
+                            {item.requiredStreak
+                              ? `Requires ${item.requiredStreak}-day streak`
+                              : `Requires Lvl ${item.requiredLevel} • ${item.problemsRequired} solved`}
                           </p>
                         </TooltipContent>
                       </Tooltip>
@@ -496,9 +474,18 @@ export default function RewardsPage() {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground tabular-nums">
-                            <Lock className="w-3 h-3" />
-                            Lvl {item.requiredLevel} • {item.problemsRequired}{" "}
-                            solved
+                            {item.requiredStreak ? (
+                              <>
+                                <Flame className="w-3 h-3 text-orange-400" />
+                                {item.requiredStreak}-day streak
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-3 h-3" />
+                                Lvl {item.requiredLevel} •{" "}
+                                {item.problemsRequired} solved
+                              </>
+                            )}
                           </span>
                         )}
 
@@ -607,20 +594,35 @@ export default function RewardsPage() {
                 </DialogHeader>
 
                 <div className="rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10 p-3.5 space-y-1.5 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Required Level</span>
-                    <span className="font-bold text-foreground">
-                      Level {selectedItem.requiredLevel}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Problems Solved
-                    </span>
-                    <span className="font-bold text-foreground">
-                      {selectedItem.problemsRequired} problems
-                    </span>
-                  </div>
+                  {selectedItem.requiredStreak ? (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">
+                        Required Streak
+                      </span>
+                      <span className="font-bold text-foreground">
+                        {selectedItem.requiredStreak}-day streak
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Required Level
+                        </span>
+                        <span className="font-bold text-foreground">
+                          Level {selectedItem.requiredLevel}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Problems Solved
+                        </span>
+                        <span className="font-bold text-foreground">
+                          {selectedItem.problemsRequired} problems
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <DialogFooter className="gap-2">

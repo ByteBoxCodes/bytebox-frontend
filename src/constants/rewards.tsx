@@ -1,13 +1,6 @@
 import React from "react";
 import { type LucideIcon } from "lucide-react";
-import {
-  RisingCoderIcon,
-  RisingCoderProIcon,
-} from "@/features/rewards/components/RisingCoderBadge";
-import {
-  AvatarFrameIcon,
-  AvatarFrameProIcon,
-} from "@/features/rewards/components/AvatarFrame";
+import { RisingCoderIcon } from "@/features/rewards/components/RisingCoderBadge";
 import { EliteBadgeIcon } from "@/features/rewards/components/EliteBadge";
 import {
   BugSlayerIcon,
@@ -22,13 +15,12 @@ import {
 } from "@/features/rewards/components/ExtraCollectibles";
 import {
   BinaryTitanIcon,
-  DailyAceBadgeIcon,
   FirstTryAceIcon,
   GuardianCrestIcon,
   KnightCrestIcon,
-  Streak100BadgeIcon,
-  Streak365BadgeIcon,
-  Streak50BadgeIcon,
+  Streak15BadgeIcon,
+  Streak30BadgeIcon,
+  Streak7BadgeIcon,
 } from "@/features/rewards/components/LeetCodeStyleBadges";
 
 export interface Reward {
@@ -190,27 +182,39 @@ export const REWARD_MAP: Record<string, Reward> = {
   "algorithm-knight": MILESTONE_REWARDS[4].basic,
   "grandmaster-title": MILESTONE_REWARDS[4].premium,
 
-  // ── Additional Collectible Badges, Titles & Avatar Frames ─────────────
-  "streak-50": {
-    title: "50 Days Streak Badge",
+  // ── Streak Collectible Badges (7, 15, 30 Day Streaks) ─────────────────
+  "streak-7": {
+    title: "7 Days Streak Badge",
     description:
-      "Geometric emerald hexagon medallion for staying consistent across 50 coding days.",
-    icon: Streak50BadgeIcon,
+      "Complete a 7-day coding streak to unlock and redeem this emerald hexagon badge.",
+    icon: Streak7BadgeIcon,
     color: "text-emerald-400",
     bg: "bg-emerald-500/10",
     border: "border-emerald-500/30",
     type: "title",
   },
-  "daily-ace": {
-    title: "Daily Ace Medallion",
+  "streak-15": {
+    title: "15 Days Streak Badge",
     description:
-      "Violet faceted challenge crest earned by conquering daily algorithmic drills.",
-    icon: DailyAceBadgeIcon,
-    color: "text-violet-400",
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
+      "Complete a 15-day coding streak to unlock and redeem this animated cyan shield badge.",
+    icon: Streak15BadgeIcon,
+    color: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    border: "border-cyan-500/30",
     type: "title",
   },
+  "streak-30": {
+    title: "30 Days Streak Badge",
+    description:
+      "Complete a 30-day coding streak to unlock and redeem this animated gold trophy badge.",
+    icon: Streak30BadgeIcon,
+    color: "text-yellow-300",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-400/35",
+    type: "title",
+  },
+
+  // ── Additional Collectible Titles, Badges & Avatar Frames ─────────────
   "night-owl": {
     title: "Night Owl",
     description:
@@ -219,46 +223,6 @@ export const REWARD_MAP: Record<string, Reward> = {
     color: "text-violet-400",
     bg: "bg-violet-500/10",
     border: "border-violet-500/30",
-    type: "title",
-  },
-  "streak-100": {
-    title: "100 Days Milestone Badge",
-    description:
-      "Animated sapphire-cyan shield commemorating 100 days of problem-solving grit.",
-    icon: Streak100BadgeIcon,
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10",
-    border: "border-cyan-500/30",
-    type: "title",
-  },
-  "border-frame-1": {
-    title: "Avatar Border Frame",
-    description:
-      "A stylish gradient border frame to make your avatar stand out.",
-    icon: AvatarFrameIcon,
-    color: "text-pink-500",
-    bg: "bg-pink-500/10",
-    border: "border-pink-500/30",
-    type: "title",
-  },
-  "animated-border-frame": {
-    title: "Animated Avatar Frame",
-    description:
-      "A premium animated avatar frame with a rotating border highlight.",
-    icon: AvatarFrameProIcon,
-    color: "text-violet-500",
-    bg: "bg-violet-500/10",
-    border: "border-violet-500/30",
-    type: "title",
-  },
-  "animated-rising-coder": {
-    title: '"Rising Coder" Animated Title',
-    description:
-      'An animated "Rising Coder" title with a cyan rotating border rim.',
-    icon: RisingCoderProIcon,
-    color: "text-indigo-500",
-    bg: "bg-indigo-500/10",
-    border: "border-indigo-500/30",
     type: "title",
   },
   "binary-titan": {
@@ -297,16 +261,6 @@ export const REWARD_MAP: Record<string, Reward> = {
       "Luxury animated gold halo frame topped with a subtle crown emblem.",
     icon: RoyalGoldAvatarFrame,
     color: "text-yellow-400",
-    bg: "bg-yellow-500/10",
-    border: "border-yellow-400/35",
-    type: "title",
-  },
-  "streak-365": {
-    title: "365 Days Annual Legend",
-    description:
-      "Flagship gold annual shield with a rotating specular rim for full-year dedication.",
-    icon: Streak365BadgeIcon,
-    color: "text-yellow-300",
     bg: "bg-yellow-500/10",
     border: "border-yellow-400/35",
     type: "title",

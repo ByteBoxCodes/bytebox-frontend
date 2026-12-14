@@ -1,5 +1,5 @@
 import React from "react";
-import { CalendarCheck2, Cpu, Shield, Terminal, Trophy } from "lucide-react";
+import { Cpu, Shield, Terminal, Trophy } from "lucide-react";
 
 const SHIELD_CLIP =
   "polygon(50% 0%, 96% 16%, 96% 64%, 50% 100%, 4% 64%, 4% 16%)";
@@ -89,14 +89,14 @@ const SculptedMedallion: React.FC<MedallionProps> = ({
   </div>
 );
 
-// 1. LeetCode-style "50 Days Streak" Emerald Hex Medallion
-export const Streak50BadgeIcon: React.FC<{ className?: string }> = ({
+// 1. "7 Days Streak Badge" Emerald Hex Medallion
+export const Streak7BadgeIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
   <div className={className}>
     <SculptedMedallion
       clip={HEX_CLIP}
-      titleNum="50"
+      titleNum="7"
       subtitle="DAYS"
       accentColor="rgba(52, 211, 153, 0.5)"
       numColor="text-emerald-300"
@@ -108,15 +108,15 @@ export const Streak50BadgeIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 2. LeetCode-style "100 Days Badge" Cyan Shield (Animated Border)
-export const Streak100BadgeIcon: React.FC<{ className?: string }> = ({
+// 2. "15 Days Streak Badge" Cyan Shield (Animated Border)
+export const Streak15BadgeIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
   <div className={className}>
     <SculptedMedallion
       clip={SHIELD_CLIP}
       isShield={true}
-      titleNum="100"
+      titleNum="15"
       subtitle="DAYS"
       animated={true}
       accentColor="rgba(34, 211, 238, 0.55)"
@@ -130,16 +130,16 @@ export const Streak100BadgeIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 3. LeetCode-style "365 Days Legend" Annual Gold Crest (Animated Border)
-export const Streak365BadgeIcon: React.FC<{ className?: string }> = ({
+// 3. "30 Days Streak Badge" Gold Crest (Animated Border)
+export const Streak30BadgeIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
   <div className={className}>
     <SculptedMedallion
       clip={SHIELD_CLIP}
       isShield={true}
-      titleNum="365"
-      subtitle="ANNUAL"
+      titleNum="30"
+      subtitle="DAYS"
       animated={true}
       accentColor="rgba(250, 204, 21, 0.55)"
       numColor="text-yellow-200"
@@ -150,23 +150,7 @@ export const Streak365BadgeIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 4. LeetCode-style "Daily Ace" Monthly Challenge Gem
-export const DailyAceBadgeIcon: React.FC<{ className?: string }> = ({
-  className,
-}) => (
-  <div className={className}>
-    <SculptedMedallion
-      clip={HEX_CLIP}
-      subtitle="DAILY ACE"
-      accentColor="rgba(167, 139, 250, 0.5)"
-      numColor="text-violet-200"
-      borderGradient="linear-gradient(135deg, #c4b5fd 0%, rgba(139,92,246,0.28) 50%, #818cf8 100%)"
-      icon={<CalendarCheck2 className="w-5 h-5 text-violet-300" />}
-    />
-  </div>
-);
-
-// 5. LeetCode-style "Algorithm Knight" Crest
+// 4. LeetCode-style "Algorithm Knight" Crest
 export const KnightCrestIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
@@ -183,7 +167,7 @@ export const KnightCrestIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 6. LeetCode-style "Byte Guardian" Winged Shield (Animated Border)
+// 5. LeetCode-style "Byte Guardian" Winged Shield (Animated Border)
 export const GuardianCrestIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
@@ -202,7 +186,7 @@ export const GuardianCrestIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 7. Creative ByteBox "First-Try Ace" Octagon Cut Terminal Badge
+// 6. Creative ByteBox "First-Try Ace" Octagon Cut Terminal Badge
 export const FirstTryAceIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (
@@ -218,7 +202,7 @@ export const FirstTryAceIcon: React.FC<{ className?: string }> = ({
   </div>
 );
 
-// 8. Creative ByteBox "Binary Titan" Molten Circuit Crest (Animated Border)
+// 7. Creative ByteBox "Binary Titan" Molten Circuit Crest (Animated Border)
 export const BinaryTitanIcon: React.FC<{ className?: string }> = ({
   className,
 }) => (

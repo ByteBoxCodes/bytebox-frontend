@@ -22,14 +22,10 @@ export function getLevelInfo(
   if (level === undefined || levelXp === undefined) {
     let remaining = Math.max(0, totalPoints);
     let lvl = 1;
-    while (lvl < 50) {
+    while (remaining >= 10 + lvl * 3) {
       const needed = 10 + lvl * 3;
-      if (remaining >= needed) {
-        remaining -= needed;
-        lvl += 1;
-      } else {
-        break;
-      }
+      remaining -= needed;
+      lvl += 1;
     }
     resolvedLevel = lvl;
     resolvedLevelXp = remaining;
