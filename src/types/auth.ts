@@ -18,6 +18,8 @@ export interface IUserProfile {
   createdAt?: string;
   memberSince?: string;
   points?: number;
+  level?: number;
+  levelXp?: number;
   problemsSolved?: number;
   problemsAttempted?: number;
   avatarUrl?: string;
@@ -75,6 +77,9 @@ export interface IHeaderProfile {
   name: string;
   username: string;
   avatarUrl: string;
+  points?: number;
+  level?: number;
+  levelXp?: number;
   currentStreak: number;
   maxStreak: number;
   activeTitle?: string | null;

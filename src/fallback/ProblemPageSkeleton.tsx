@@ -7,12 +7,9 @@ export default function ProblemPageSkeleton() {
       <div className="shrink-0 border-b border-(--border-primary) dark:border-white/10 px-4 sm:px-6 py-4 sm:py-5">
         <div className="max-w-5xl mx-auto space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <Skeleton className="w-10 h-10 rounded-xl" />
-              <div className="space-y-1.5">
-                <Skeleton className="h-6 w-44" />
-                <Skeleton className="h-3.5 w-72 max-w-[70vw]" />
-              </div>
+            <div className="space-y-1.5">
+              <Skeleton className="h-6 w-44" />
+              <Skeleton className="h-3.5 w-72 max-w-[70vw]" />
             </div>
             <div className="flex items-center gap-3">
               <Skeleton className="h-8 w-28 rounded-xl" />

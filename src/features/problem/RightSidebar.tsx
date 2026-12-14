@@ -3,6 +3,7 @@ import { Progress } from "@/components/ui/progress";
 import type { ITopic } from "@/types/topics";
 import type { IProblemList } from "@/types/problems";
 import { useMemo } from "react";
+import { getLevelInfo } from "@/utils/levelUtils";
 import { useProfile } from "@/hooks/useProfile";
 
 interface RightSidebarProps {
@@ -25,6 +26,7 @@ export default function RightSidebar({
   const { data: userProfile } = useProfile();
   const user = userProfile?.data;
   const points = user?.points ?? 0;
+  const levelInfo = getLevelInfo(points, user?.level, user?.levelXp);
 
   const currentTopic = topics.find((topic) => topic.id == selectedTopicId);
 
@@ -191,18 +193,39 @@ export default function RightSidebar({
         </div>
       </div>
 
-      {/* Total XP Summary Widget */}
-      <div className="rounded-xl p-5 border border-border bg-card/60 flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">
-            Total XP
-          </p>
-          <p className="text-2xl font-extrabold text-amber-500 tracking-tight leading-none">
-            {points.toLocaleString()} XP
-          </p>
+      {/* Level & XP Progress Widget */}
+      <div className="rounded-xl p-5 border border-border bg-card/60 space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">
+              Current Level
+            </p>
+            <p className="text-xl font-extrabold text-foreground tracking-tight leading-none">
+              Level {levelInfo.level}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">
+              Total XP
+            </p>
+            <p className="inline-flex items-center gap-1 text-base font-extrabold text-amber-500 tracking-tight leading-none">
+              <Zap className="w-4 h-4 fill-current" />
+              {points.toLocaleString()}
+            </p>
+          </div>
         </div>
-        <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500">
-          <Zap className="w-5 h-5 fill-current" />
+
+        <div>
+          <div className="flex justify-between items-center text-[11px] font-semibold mb-1.5 text-muted-foreground">
+            <span>{levelInfo.levelXp} XP</span>
+            <span>{levelInfo.pointsForNextLevel} XP</span>
+          </div>
+          <div className="h-2 w-full bg-border/40 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full bg-linear-to-r from-amber-500 to-orange-500 transition-all duration-500"
+              style={{ width: `${levelInfo.progressPercent}%` }}
+            />
+          </div>
         </div>
       </div>
     </div>

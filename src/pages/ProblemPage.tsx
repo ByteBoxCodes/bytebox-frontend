@@ -4,7 +4,6 @@ import { useQueries } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   Check,
-  Code2,
   Play,
   Sparkles,
   Trophy,
@@ -16,6 +15,7 @@ import { useUpdatePreferredLanguage } from "@/hooks/useUpdatePreferredLanguage";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import { getProblemByTopicId } from "@/apis/problemsApi";
 import { isAuthenticated } from "@/utils/isAuthenticated";
+import { getLevelInfo } from "@/utils/levelUtils";
 import LanguagePickerModal from "@/features/profile/LanguagePickerModal";
 import ProblemPageSkeleton from "@/fallback/ProblemPageSkeleton";
 import QuestMapLevel from "@/features/problem/QuestMapLevel";
@@ -157,6 +157,9 @@ export default function ProblemPage() {
 
   const token = localStorage.getItem("token");
   const user = token ? (profileData?.data ?? profileData) : null;
+  const levelInfo = user
+    ? getLevelInfo(user.points ?? 0, user.level, user.levelXp)
+    : null;
 
   const scrollToLevel = (topicId: string) => {
     document
@@ -180,27 +183,21 @@ export default function ProblemPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
           {/* Top Row: Title & Subtitle on Left, Progress & Primary CTA on Right */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
-                <Code2 className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
+            <div className="min-w-0">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight leading-tight">
                     Language Mastery
                   </h1>
-                  {user && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 border border-amber-500/25 text-amber-600 dark:text-amber-300 tabular-nums">
+                  {user && levelInfo && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 border border-amber-500/25 text-amber-600 dark:text-amber-300 tabular-nums">
                       <Zap className="w-3 h-3 fill-current" />
-                      {(user.points ?? 0).toLocaleString()} XP
+                      Lvl {levelInfo.level} • {(user.points ?? 0).toLocaleString()} XP
                     </span>
                   )}
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 leading-relaxed">
-                  Progress sequentially through each topic — solve a stage to
-                  unlock the next challenge.
+                  Progress sequentially through each topic.
                 </p>
-              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">

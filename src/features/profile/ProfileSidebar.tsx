@@ -1,4 +1,5 @@
 import type { IUserProfile, IUserStats } from "@/types/auth";
+import { getLevelInfo } from "@/utils/levelUtils";
 import {
   Github,
   Linkedin,
@@ -52,6 +53,7 @@ export default function ProfileSidebar({
     )?.label ?? "Not set";
 
   const points = user.points ?? 0;
+  const levelInfo = getLevelInfo(points, user.level, user.levelXp);
 
   const activeAvatarConfig = user.activeAvatar
     ? REWARD_MAP[user.activeAvatar]
@@ -91,12 +93,23 @@ export default function ProfileSidebar({
             <span>@{user.username}</span>
           </div>
 
-          {/* Points Block */}
-          <div className="mt-2.5 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-            <span className="font-semibold text-xs text-amber-500">
-              {points.toLocaleString()} XP
-            </span>
+          {/* Level & Points Block */}
+          <div className="mt-2.5 space-y-1.5 w-full">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-foreground">
+                Lvl {levelInfo.level}
+              </span>
+              <span className="inline-flex items-center gap-1 font-semibold text-amber-500">
+                <Zap className="w-3 h-3 fill-current" />
+                {points.toLocaleString()} XP
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-border/50 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-linear-to-r from-amber-500 to-orange-500"
+                style={{ width: `${levelInfo.progressPercent}%` }}
+              />
+            </div>
           </div>
         </div>
       </div>

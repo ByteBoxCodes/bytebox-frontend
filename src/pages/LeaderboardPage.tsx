@@ -15,6 +15,7 @@ import { useGetLeaderboard } from "@/hooks/useGetLeaderboard";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import LeaderboardSkeleton from "@/fallback/LeaderboardSkeleton";
 import { REWARD_MAP } from "@/constants/rewards";
+import { getLevelInfo } from "@/utils/levelUtils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -30,6 +31,8 @@ interface LeaderboardUser {
   name: string;
   avatarUrl?: string;
   points: number;
+  level?: number;
+  levelXp?: number;
   totalProblemsolved?: number;
   isPremium?: boolean;
   isPremiumUser?: boolean;
@@ -446,6 +449,12 @@ export default function LeaderboardPage() {
                                   >
                                     @{user.username}
                                   </Link>
+                                  <span className="text-[10px] text-muted-foreground/40 shrink-0">
+                                    •
+                                  </span>
+                                  <span className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">
+                                    Lvl {getLevelInfo(user.points, user.level, user.levelXp).level}
+                                  </span>
                                   {RowTitleComponent && (
                                     <>
                                       <span className="text-[10px] text-muted-foreground/40 shrink-0">
