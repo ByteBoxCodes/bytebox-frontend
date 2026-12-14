@@ -89,11 +89,11 @@ export default function Header() {
                 Leaderboard{" "}
               </Link>
               <Link
-                to="/rewards"
+                to="/byte-pass"
                 className="text-sm font-medium text-(--text-primary) dark:text-white/80 transition-colors rounded focus:outline-none hover:text-(--btn-primary-bg) dark:hover:text-white relative after:content-[''] after:absolute after:-bottom-1 after:left-0 after:h-[2px] after:w-0 after:bg-(--btn-primary-bg) dark:after:bg-white after:transition-all after:duration-300 hover:after:w-full"
               >
                 {" "}
-                Rewards{" "}
+                Byte Pass{" "}
               </Link>
               <Link
                 to="/pricing"
@@ -301,12 +301,12 @@ export default function Header() {
                   Leaderboard{" "}
                 </Link>
                 <Link
-                  to="/rewards"
+                  to="/byte-pass"
                   onClick={toggleMobileMenu}
                   className="px-3 py-2 rounded-lg text-base font-medium text-(--text-primary) dark:text-white hover:bg-(--bg-tertiary) transition-colors"
                 >
                   {" "}
-                  Rewards{" "}
+                  Byte Pass{" "}
                 </Link>
                 <Link
                   to="/pricing"

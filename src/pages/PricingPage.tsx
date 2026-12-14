@@ -36,7 +36,7 @@ export default function PricingPage() {
               razorpaySignature: response.razorpay_signature,
             });
             toast.success("PRO Subscription activated successfully! Welcome to the Elite.");
-            navigate("/rewards"); // Redirect to rewards to see the benefits
+            navigate("/byte-pass"); // Redirect to Byte Pass to see the benefits
           } catch (err) {
             toast.error("Payment verification failed. Please contact support.");
           }

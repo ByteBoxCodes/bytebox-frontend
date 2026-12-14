@@ -15,7 +15,6 @@ import NotFoundPage from "../pages/NotFoundPage";
 import PrivacyPolicy from "../pages/PrivacyPolicy";
 import TermsPage from "../pages/TermsPage";
 import AboutPage from "@/pages/AboutPage";
-import RewardsPage from "@/pages/RewardsPage";
 import BytePassPage from "@/pages/BytePassPage";
 import PricingPage from "@/pages/PricingPage";
 
@@ -91,10 +90,6 @@ export const router = createBrowserRouter([
       {
         path: "/about",
         element: <AboutPage />,
-      },
-      {
-        path: "/rewards",
-        element: <RewardsPage />,
       },
       {
         path: "/byte-pass",

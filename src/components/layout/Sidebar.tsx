@@ -5,7 +5,6 @@ import {
   Code2,
   Crown,
   FileText,
-  Gift,
   Home,
   Info,
   Layers,
@@ -47,12 +46,6 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/problems",
         icon: Code2,
         matchPrefix: ["/problems", "/problem/"],
-      },
-      {
-        label: "Rewards",
-        to: "/rewards",
-        icon: Gift,
-        matchPrefix: ["/rewards"],
       },
       {
         label: "Byte Pass",

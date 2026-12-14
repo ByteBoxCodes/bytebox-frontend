@@ -100,7 +100,7 @@ export default function TopBar({
       {/* Right Controls: PRO/Rewards CTA, Streak, Theme Toggle, Profile */}
       <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
         <Link
-          to={isPremium ? "/rewards" : "/pricing"}
+          to={isPremium ? "/byte-pass" : "/pricing"}
           className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-orange-500/35 bg-orange-500/10 text-orange-600 dark:text-orange-300 hover:bg-orange-500/20 transition-colors"
         >
           {isPremium ? (
