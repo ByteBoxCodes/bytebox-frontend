@@ -16,6 +16,17 @@ import {
   EliteBadgeIcon,
   PremiumRenewalIcon,
 } from "@/features/rewards/components/EliteBadge";
+import {
+  BugSlayerIcon,
+  CodeArchitectIcon,
+  EmeraldMatrixAvatarFrame,
+  GrandmasterIcon,
+  NightOwlIcon,
+  RoyalGoldAvatarFrame,
+  SolarFlareAvatarFrame,
+  SpeedDemonIcon,
+  StreakLegendIcon,
+} from "@/features/rewards/components/ExtraCollectibles";
 
 // Custom XP Icon Component
 const XpIcon: React.FC<
@@ -196,4 +207,94 @@ export const REWARD_MAP: Record<string, Reward> = {
   "animated-leaderboard-frame": MILESTONE_REWARDS[3].premium,
   "bytebox-elite": MILESTONE_REWARDS[4].basic,
   "free-1-month": MILESTONE_REWARDS[4].premium,
+  "bug-slayer": {
+    title: "Bug Slayer",
+    description:
+      "Machined emerald hex badge earned by hunting down tricky edge cases.",
+    icon: BugSlayerIcon,
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    type: "title",
+  },
+  "night-owl": {
+    title: "Night Owl",
+    description:
+      "Violet beveled hex badge for developers who ship solutions after midnight.",
+    icon: NightOwlIcon,
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/30",
+    type: "title",
+  },
+  "code-architect": {
+    title: "Code Architect (Animated)",
+    description:
+      "Animated cyan hexagonal title with a sleek metallic light sweep.",
+    icon: CodeArchitectIcon,
+    color: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    border: "border-cyan-500/30",
+    type: "title",
+  },
+  "speed-demon": {
+    title: "Speed Demon (Animated)",
+    description:
+      "Animated amber hexagonal title awarded for rapid problem-solving streaks.",
+    icon: SpeedDemonIcon,
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/30",
+    type: "title",
+  },
+  "streak-legend": {
+    title: "Streak Legend (Animated)",
+    description:
+      "Glowing crimson-orange hexagonal title celebrating relentless daily streaks.",
+    icon: StreakLegendIcon,
+    color: "text-rose-400",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/30",
+    type: "title",
+  },
+  "grandmaster-title": {
+    title: "Grandmaster (Animated)",
+    description:
+      "Prestigious gold beveled hexagonal title reserved for top ByteBox solvers.",
+    icon: GrandmasterIcon,
+    color: "text-yellow-300",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-400/35",
+    type: "title",
+  },
+  "emerald-matrix-frame": {
+    title: "Emerald Matrix Frame",
+    description:
+      "Crisp emerald & teal bevel ring around your profile avatar.",
+    icon: EmeraldMatrixAvatarFrame,
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    type: "title",
+  },
+  "solar-flare-frame": {
+    title: "Solar Flare Frame",
+    description:
+      "Warm amber & orange glowing avatar frame matching ByteBox signature style.",
+    icon: SolarFlareAvatarFrame,
+    color: "text-orange-400",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    type: "title",
+  },
+  "royal-gold-frame": {
+    title: "Royal Gold Frame",
+    description:
+      "Luxury animated gold halo frame topped with a subtle crown emblem.",
+    icon: RoyalGoldAvatarFrame,
+    color: "text-yellow-400",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-400/35",
+    type: "title",
+  },
 };

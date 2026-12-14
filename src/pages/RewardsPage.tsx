@@ -57,41 +57,121 @@ function findRewardKey(title: string): string {
 }
 
 function inferCategory(key: string): Exclude<CollectibleCategory, "ALL"> {
-  if (key.includes("border-frame")) return "AVATAR";
-  if (key.includes("leaderboard-frame")) return "FRAME";
+  if (key.includes("border-frame") || key.endsWith("-frame")) {
+    if (key.includes("leaderboard")) return "FRAME";
+    return "AVATAR";
+  }
   return "BADGE";
 }
 
-const COLLECTIBLES: CollectibleItem[] = MILESTONE_REWARDS.flatMap((m) => {
-  const level = m.tier * 10;
-  const items: CollectibleItem[] = [];
+const EXTRA_COLLECTIBLES: CollectibleItem[] = [
+  {
+    key: "bug-slayer",
+    reward: REWARD_MAP["bug-slayer"],
+    category: "BADGE",
+    isPro: false,
+    requiredLevel: 5,
+    problemsRequired: 5,
+  },
+  {
+    key: "night-owl",
+    reward: REWARD_MAP["night-owl"],
+    category: "BADGE",
+    isPro: false,
+    requiredLevel: 12,
+    problemsRequired: 15,
+  },
+  {
+    key: "emerald-matrix-frame",
+    reward: REWARD_MAP["emerald-matrix-frame"],
+    category: "AVATAR",
+    isPro: false,
+    requiredLevel: 15,
+    problemsRequired: 20,
+  },
+  {
+    key: "code-architect",
+    reward: REWARD_MAP["code-architect"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 25,
+    problemsRequired: 35,
+  },
+  {
+    key: "speed-demon",
+    reward: REWARD_MAP["speed-demon"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 28,
+    problemsRequired: 40,
+  },
+  {
+    key: "solar-flare-frame",
+    reward: REWARD_MAP["solar-flare-frame"],
+    category: "AVATAR",
+    isPro: true,
+    requiredLevel: 35,
+    problemsRequired: 60,
+  },
+  {
+    key: "streak-legend",
+    reward: REWARD_MAP["streak-legend"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 42,
+    problemsRequired: 90,
+  },
+  {
+    key: "royal-gold-frame",
+    reward: REWARD_MAP["royal-gold-frame"],
+    category: "AVATAR",
+    isPro: true,
+    requiredLevel: 45,
+    problemsRequired: 100,
+  },
+  {
+    key: "grandmaster-title",
+    reward: REWARD_MAP["grandmaster-title"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 50,
+    problemsRequired: 120,
+  },
+];
 
-  if (m.basic.type === "title") {
-    const key = findRewardKey(m.basic.title);
-    items.push({
-      key,
-      reward: m.basic,
-      category: inferCategory(key),
-      isPro: false,
-      requiredLevel: level,
-      problemsRequired: m.problemsRequired,
-    });
-  }
+const COLLECTIBLES: CollectibleItem[] = [
+  ...MILESTONE_REWARDS.flatMap((m) => {
+    const level = m.tier * 10;
+    const items: CollectibleItem[] = [];
 
-  if (m.premium.type === "title") {
-    const key = findRewardKey(m.premium.title);
-    items.push({
-      key,
-      reward: m.premium,
-      category: inferCategory(key),
-      isPro: true,
-      requiredLevel: level,
-      problemsRequired: m.problemsRequired,
-    });
-  }
+    if (m.basic.type === "title") {
+      const key = findRewardKey(m.basic.title);
+      items.push({
+        key,
+        reward: m.basic,
+        category: inferCategory(key),
+        isPro: false,
+        requiredLevel: level,
+        problemsRequired: m.problemsRequired,
+      });
+    }
 
-  return items;
-});
+    if (m.premium.type === "title") {
+      const key = findRewardKey(m.premium.title);
+      items.push({
+        key,
+        reward: m.premium,
+        category: inferCategory(key),
+        isPro: true,
+        requiredLevel: level,
+        problemsRequired: m.problemsRequired,
+      });
+    }
+
+    return items;
+  }),
+  ...EXTRA_COLLECTIBLES,
+].sort((a, b) => a.requiredLevel - b.requiredLevel);
 
 const CATEGORY_TABS: { key: CollectibleCategory; label: string }[] = [
   { key: "ALL", label: "All" },
@@ -286,7 +366,6 @@ export default function RewardsPage() {
                 const canClaim = Boolean(
                   api && isEligible && !isClaimed && !lockedByPro,
                 );
-                const isLocked = !isClaimed && (!isEligible || lockedByPro);
 
                 return (
                   <motion.div
@@ -308,22 +387,18 @@ export default function RewardsPage() {
                     {/* Visual Showcase Stage */}
                     <div
                       onClick={() => setSelectedItem(item)}
-                      className="relative h-40 w-full bg-zinc-950 flex items-center justify-center p-4 overflow-hidden cursor-pointer"
+                      className="relative h-40 w-full bg-[#0b0c10] border-b border-border/60 dark:border-white/[0.06] flex items-center justify-center p-4 overflow-hidden cursor-pointer"
                     >
                       <div
                         aria-hidden="true"
-                        className={`pointer-events-none absolute inset-0 opacity-35 ${
-                          item.isPro
-                            ? "bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.28),transparent_70%)]"
-                            : "bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.22),transparent_70%)]"
-                        }`}
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_70%)]"
                       />
 
-                      <div
-                        className={`relative z-10 transition-transform duration-300 group-hover:scale-105 ${
-                          isLocked ? "opacity-65 grayscale-[0.4]" : ""
-                        }`}
-                      >
+                      <div className="relative z-10 transition-transform duration-300 group-hover:scale-105">
                         <item.reward.icon className="" />
                       </div>
 
@@ -463,14 +538,14 @@ export default function RewardsPage() {
         >
           {selectedItem && (
             <DialogContent className="sm:max-w-md rounded-2xl border border-border bg-card overflow-hidden p-0">
-              <div className="relative h-40 w-full bg-zinc-950 flex items-center justify-center p-4">
+              <div className="relative h-40 w-full bg-[#0b0c10] border-b border-border/60 dark:border-white/[0.06] flex items-center justify-center p-4">
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 opacity-40 ${
-                    selectedItem.isPro
-                      ? "bg-[radial-gradient(circle_at_center,rgba(245,158,11,0.3),transparent_70%)]"
-                      : "bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.25),transparent_70%)]"
-                  }`}
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.05),transparent_70%)]"
                 />
                 <div className="relative z-10 scale-110">
                   <selectedItem.reward.icon className="" />

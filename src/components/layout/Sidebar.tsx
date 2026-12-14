@@ -66,7 +66,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Rewards",
     items: [
       {
-        label: "Rewards",
+        label: "All Rewards",
         to: "/rewards",
         icon: Award,
         matchPrefix: ["/rewards"],
