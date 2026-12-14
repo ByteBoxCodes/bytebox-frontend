@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  Award,
   Code2,
   Crown,
   FileText,
@@ -64,6 +65,12 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Rewards",
     items: [
+      {
+        label: "Rewards",
+        to: "/rewards",
+        icon: Award,
+        matchPrefix: ["/rewards"],
+      },
       {
         label: "Byte Pass",
         to: "/byte-pass",
