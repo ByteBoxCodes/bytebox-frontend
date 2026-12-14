@@ -2,13 +2,10 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Binary,
-  Bug,
   Code2,
   Crown,
   FileText,
   Gamepad2,
-  Gauge,
   Home,
   Info,
   Layers,
@@ -16,7 +13,6 @@ import {
   LogOut,
   ShieldCheck,
   ShoppingBag,
-  Terminal,
   Ticket,
   Trophy,
   User,
@@ -53,6 +49,22 @@ const NAV_SECTIONS: NavSection[] = [
         icon: Code2,
         matchPrefix: ["/problems", "/problem/"],
       },
+    ],
+  },
+  {
+    title: "Mini Games",
+    items: [
+      {
+        label: "Arcade Hub",
+        to: "/games",
+        icon: Gamepad2,
+        matchPrefix: ["/games"],
+      },
+    ],
+  },
+  {
+    title: "Rewards",
+    items: [
       {
         label: "Byte Pass",
         to: "/byte-pass",
@@ -64,40 +76,6 @@ const NAV_SECTIONS: NavSection[] = [
         to: "/shop",
         icon: ShoppingBag,
         matchPrefix: ["/shop"],
-      },
-    ],
-  },
-  {
-    title: "Mini Games",
-    items: [
-      {
-        label: "Arcade Hub",
-        to: "/games",
-        icon: Gamepad2,
-      },
-      {
-        label: "Output Guesser",
-        to: "/games/output-guesser",
-        icon: Terminal,
-        matchPrefix: ["/games/output-guesser"],
-      },
-      {
-        label: "Bug Hunter",
-        to: "/games/bug-hunter",
-        icon: Bug,
-        matchPrefix: ["/games/bug-hunter"],
-      },
-      {
-        label: "Big-O Blitz",
-        to: "/games/big-o-blitz",
-        icon: Gauge,
-        matchPrefix: ["/games/big-o-blitz"],
-      },
-      {
-        label: "Binary Flip",
-        to: "/games/binary-flip",
-        icon: Binary,
-        matchPrefix: ["/games/binary-flip"],
       },
     ],
   },
