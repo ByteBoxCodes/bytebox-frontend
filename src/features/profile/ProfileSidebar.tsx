@@ -1,5 +1,4 @@
 import type { IUserProfile, IUserStats } from "@/types/auth";
-import { getLevelInfo } from "@/utils/levelUtils";
 import {
   Github,
   Linkedin,
@@ -22,8 +21,6 @@ import { Button } from "@/components/ui/button";
 import ProfileAvatar from "./ProfileAvatar";
 import { PREFERRED_LANGUAGE_OPTIONS } from "@/features/submission/languageOptions";
 import LanguagePickerModal from "./LanguagePickerModal";
-import { RankJourney } from "@/components/common/RankJourney";
-import { getRankBadge } from "@/utils/rankBadge";
 import { REWARD_MAP } from "@/constants/rewards";
 
 interface ProfileSidebarProps {
@@ -55,10 +52,6 @@ export default function ProfileSidebar({
     )?.label ?? "Not set";
 
   const points = user.points ?? 0;
-  const levelInfo = getLevelInfo(points, user.level, user.levelXp);
-
-  // Get badge properties for styling other elements (like the progress bar)
-  const badge = getRankBadge(points, user.level, user.levelXp);
 
   const activeAvatarConfig = user.activeAvatar
     ? REWARD_MAP[user.activeAvatar]
@@ -98,20 +91,12 @@ export default function ProfileSidebar({
             <span>@{user.username}</span>
           </div>
 
-          {/* Level / Points Block */}
-          <div className="mt-2.5 flex flex-col gap-1.5 w-full">
-            <div className="flex items-center justify-between w-full max-w-[180px] sm:max-w-[140px]">
-              <span className={`font-semibold text-xs ${badge.color}`}>
-                {levelInfo.currentPoints} XP
-              </span>
-
-              <p className="text-[10px] text-(--text-secondary) dark:text-(--dk-text-muted) font-medium font-mono">
-                <span className={`font-bold ${badge.color}`}>
-                  {levelInfo.levelXp}
-                </span>{" "}
-                / {levelInfo.pointsForNextLevel}
-              </p>
-            </div>
+          {/* Points Block */}
+          <div className="mt-2.5 flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
+            <span className="font-semibold text-xs text-amber-500">
+              {points.toLocaleString()} XP
+            </span>
           </div>
         </div>
       </div>
@@ -217,11 +202,6 @@ export default function ProfileSidebar({
           Edit Profile
         </Button>
       )}
-
-      <hr className="border-border/40" />
-
-      {/* Level Progression Journey */}
-      <RankJourney levelInfo={levelInfo} />
 
       <hr className="border-border/40" />
 

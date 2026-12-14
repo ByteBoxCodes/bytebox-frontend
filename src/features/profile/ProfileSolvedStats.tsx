@@ -1,6 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
 import type { IUserProfile, IUserStats } from "@/types/auth";
-import RankBadge from "@/components/common/RankBadge";
 import { REWARD_MAP } from "@/constants/rewards";
 
 interface ProfileSolvedStatsProps {
@@ -71,17 +70,10 @@ export default function ProfileSolvedStats({
           <CheckCircle2 size={15} className="text-emerald-500" />
           Problems Solved
         </h2>
-        {/* Dynamic Rank badge & PRO badge */}
+        {/* Equipped Title & PRO badge */}
         <div className="flex items-center gap-2">
-          {TitleComponent ? (
+          {TitleComponent && (
             <TitleComponent className="origin-right scale-90" />
-          ) : (
-            <RankBadge
-              points={user.points}
-              level={user.level}
-              levelXp={user.levelXp}
-              variant="pill"
-            />
           )}
           {(user?.premium || user?.isPremiumUser) && (
             <span className="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-md bg-linear-to-r from-amber-500 to-orange-500 text-white shrink-0  shadow-md shadow-orange-500/20 leading-none">

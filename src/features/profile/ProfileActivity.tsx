@@ -1,14 +1,6 @@
-import { Flame, Trophy, Lock } from "lucide-react";
+import { Flame, Trophy } from "lucide-react";
 import { useMemo } from "react";
 import type { IUserStats, IHeatmapData, IUserProfile } from "@/types/auth";
-import { BADGES } from "@/constants/badges";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  TooltipProvider,
-} from "@/components/ui/tooltip";
-import RankBadge from "@/components/common/RankBadge";
 
 interface ProfileActivityProps {
   stats: IUserStats;
@@ -139,11 +131,9 @@ function ContributionHeatmap({ data }: { data: IHeatmapData[] }) {
 
 export default function ProfileActivity({
   stats,
-  user,
   isOwnProfile = false,
   username,
 }: ProfileActivityProps) {
-  const userLevel = user.level || 1;
 
   // We enable the public query if it's NOT our own profile AND we have a username
   const { data: publicData, isLoading: isPublicLoading } = useGetPublicRewards(
@@ -170,51 +160,6 @@ export default function ProfileActivity({
             <AllRewardsModal rewards={rewards} isOwnProfile={isOwnProfile} />
         </div>
         <div className="flex flex-col gap-4">
-          {/* Rank Badges Row */}
-          <div>
-            <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">
-              Ranks
-            </h4>
-            <TooltipProvider delayDuration={150}>
-              <div className="flex flex-wrap items-center gap-2">
-                {BADGES.map((badge, idx) => {
-                  const isUnlocked = userLevel >= badge.req;
-                  return (
-                    <Tooltip key={`rank-${idx}`}>
-                      <TooltipTrigger asChild>
-                        <div className="relative inline-flex cursor-help">
-                          <RankBadge
-                            badge={{ ...badge, level: badge.req } as any}
-                            variant="pill"
-                            className={`transition-all ${!isUnlocked ? "opacity-50 grayscale" : "hover:scale-105"}`}
-                          />
-                          {!isUnlocked && (
-                            <div className="absolute -top-1.5 -right-1.5 z-10 bg-background border border-border rounded-full p-[2px] shadow-sm">
-                              <Lock
-                                size={10}
-                                className="text-muted-foreground"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        <div className="flex flex-col gap-0.5 text-xs text-center py-0.5">
-                          <span className="font-bold">{badge.title} Rank</span>
-                          <span className="text-muted-foreground">
-                            {isUnlocked
-                              ? `Unlocked at Lv ${badge.req}`
-                              : `Unlocks at Lv ${badge.req}`}
-                          </span>
-                        </div>
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                })}
-              </div>
-            </TooltipProvider>
-          </div>
-
           {/* New Dynamic Rewards Rendered Inline by Row */}
           {isLoading ? (
             <div className="space-y-3">

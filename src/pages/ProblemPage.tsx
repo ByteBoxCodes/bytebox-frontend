@@ -13,10 +13,9 @@ import {
 
 import { useGetAllTopics } from "@/hooks/useGetAllTopics";
 import { useUpdatePreferredLanguage } from "@/hooks/useUpdatePreferredLanguage";
-import { useProfile } from "@/hooks/useProfile";
+import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import { getProblemByTopicId } from "@/apis/problemsApi";
 import { isAuthenticated } from "@/utils/isAuthenticated";
-import { getLevelInfo } from "@/utils/levelUtils";
 import LanguagePickerModal from "@/features/profile/LanguagePickerModal";
 import ProblemPageSkeleton from "@/fallback/ProblemPageSkeleton";
 import QuestMapLevel from "@/features/problem/QuestMapLevel";
@@ -57,7 +56,7 @@ function findActiveQuest(
 
 export default function ProblemPage() {
   const { data: topics, isLoading: isTopicsLoading } = useGetAllTopics();
-  const { data: userProfile } = useProfile();
+  const { data: profileData } = useGetHeaderProfile();
   const { mutate: updateLang } = useUpdatePreferredLanguage();
 
   const [difficultyFilter, setDifficultyFilter] = useState<"ALL" | Difficulty>(
@@ -142,10 +141,8 @@ export default function ProblemPage() {
     problemsByTopic,
   );
 
-  const user = userProfile?.data;
-  const levelInfo = user
-    ? getLevelInfo(user.points ?? 0, user.level, user.levelXp)
-    : null;
+  const token = localStorage.getItem("token");
+  const user = token ? (profileData?.data ?? profileData) : null;
 
   const scrollToLevel = (topicId: string) => {
     document
@@ -178,10 +175,10 @@ export default function ProblemPage() {
                   <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
                     Coding Quest
                   </h1>
-                  {levelInfo && (
+                  {user && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/12 border border-amber-500/25 text-amber-600 dark:text-amber-300">
                       <Zap className="w-3 h-3 fill-current" />
-                      Lvl {levelInfo.level}
+                      {(user.points ?? 0).toLocaleString()} XP
                     </span>
                   )}
                 </div>

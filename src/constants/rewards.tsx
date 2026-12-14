@@ -53,17 +53,17 @@ export interface Reward {
 }
 
 export interface MilestoneReward {
-  level: number;
+  tier: number;
+  xpRequired: number;
   problemsRequired: number;
   basic: Reward;
   premium: Reward;
 }
 
-export const MILESTONE_LEVELS = [10, 20, 30, 40, 50] as const;
-
 export const MILESTONE_REWARDS: MilestoneReward[] = [
   {
-    level: 10,
+    tier: 1,
+    xpRequired: 250,
     problemsRequired: 10,
     basic: {
       title: "100 XP",
@@ -84,7 +84,8 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     },
   },
   {
-    level: 20,
+    tier: 2,
+    xpRequired: 750,
     problemsRequired: 25,
     basic: {
       title: '"Rising Coder" Title',
@@ -108,7 +109,8 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     },
   },
   {
-    level: 30,
+    tier: 3,
+    xpRequired: 1500,
     problemsRequired: 50,
     basic: {
       title: "Avatar Border Frame",
@@ -132,7 +134,8 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     },
   },
   {
-    level: 40,
+    tier: 4,
+    xpRequired: 2500,
     problemsRequired: 80,
     basic: {
       title: "Leaderboard Style Frame",
@@ -156,12 +159,13 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     },
   },
   {
-    level: 50,
+    tier: 5,
+    xpRequired: 4000,
     problemsRequired: 120,
     basic: {
       title: "ByteBox Elite Badge",
       description:
-        "An animated elite badge with layered icons — the ultimate mark of a champion",
+        "An animated elite badge with layered icons — the ultimate mark of mastery",
       icon: EliteBadgeIcon,
       color: "text-emerald-500",
       bg: "bg-emerald-500/10",

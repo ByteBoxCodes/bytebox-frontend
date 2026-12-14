@@ -89,7 +89,7 @@ export default function AboutPage() {
             <FeatureItem
               icon={<BarChart3 className="w-4 h-4" />}
               title="Progress Tracking"
-              description="Track your XP, level, streaks, and solved problems to stay motivated."
+              description="Track your XP, streaks, and solved problems to stay motivated."
             />
             <FeatureItem
               icon={<Trophy className="w-4 h-4" />}

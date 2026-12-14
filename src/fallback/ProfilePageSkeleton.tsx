@@ -14,17 +14,10 @@ function SidebarSkeleton() {
                     <Skeleton className="h-[18px] w-32" />
                     {/* Username: text-xs mt-0.5 */}
                     <Skeleton className="h-3 w-20 mt-1.5" />
-                    {/* Level + Points: mt-2.5 */}
-                    <div className="mt-2.5 flex flex-col gap-1.5 w-full">
-                        <div className="flex items-center justify-between w-full max-w-[140px]">
-                            <div className="flex items-center gap-1">
-                                <Skeleton className="h-3 w-3" />
-                                <Skeleton className="h-3 w-14" />
-                            </div>
-                            <Skeleton className="h-[10px] w-12" />
-                        </div>
-                        {/* Progress bar: h-1.5 max-w-[140px] */}
-                        <Skeleton className="h-1.5 w-[140px] rounded-full" />
+                    {/* Points: mt-2.5 */}
+                    <div className="mt-2.5 flex items-center gap-1.5">
+                        <Skeleton className="h-3.5 w-3.5 rounded-full" />
+                        <Skeleton className="h-3 w-16" />
                     </div>
                 </div>
             </div>
@@ -44,18 +37,6 @@ function SidebarSkeleton() {
 
             {/* Edit Profile button: h-9 w-full */}
             <Skeleton className="h-9 w-full rounded-md" />
-
-            <hr className="border-border/40" />
-
-            {/* Rank Journey: h-6 w-6 circles + text */}
-            <div className="space-y-3 px-1">
-                {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="flex items-center gap-3">
-                        <Skeleton className="h-6 w-6 rounded-full shrink-0" />
-                        <Skeleton className="h-3 w-20" />
-                    </div>
-                ))}
-            </div>
 
             <hr className="border-border/40" />
 

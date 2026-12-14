@@ -15,7 +15,6 @@ import { useGetLeaderboard } from "@/hooks/useGetLeaderboard";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import LeaderboardSkeleton from "@/fallback/LeaderboardSkeleton";
 import { REWARD_MAP } from "@/constants/rewards";
-import RankBadge from "@/components/common/RankBadge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Table,
@@ -31,8 +30,6 @@ interface LeaderboardUser {
   name: string;
   avatarUrl?: string;
   points: number;
-  level?: number;
-  levelXp?: number;
   totalProblemsolved?: number;
   isPremium?: boolean;
   isPremiumUser?: boolean;
@@ -449,27 +446,14 @@ export default function LeaderboardPage() {
                                   >
                                     @{user.username}
                                   </Link>
-                                  <span className="text-[10px] text-muted-foreground/40 shrink-0">
-                                    •
-                                  </span>
-                                  <div className="flex items-center gap-1">
-                                    {RowTitleComponent ? (
+                                  {RowTitleComponent && (
+                                    <>
+                                      <span className="text-[10px] text-muted-foreground/40 shrink-0">
+                                        •
+                                      </span>
                                       <RowTitleComponent className="scale-[0.60] origin-left -my-2.5" />
-                                    ) : (
-                                      <RankBadge
-                                        points={user.points}
-                                        level={user.level}
-                                        levelXp={user.levelXp}
-                                        variant="inline"
-                                      />
-                                    )}
-                                    <span className="text-[10px] text-muted-foreground/40 leading-none pb-px">
-                                      •
-                                    </span>
-                                    <span className="font-medium text-[10px] uppercase tracking-wider text-muted-foreground">
-                                      Lvl {user.level || 1}
-                                    </span>
-                                  </div>
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </div>

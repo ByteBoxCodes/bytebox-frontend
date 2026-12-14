@@ -1,12 +1,9 @@
-import { Trophy, Gift, CheckCircle2 } from "lucide-react";
+import { Trophy, Gift, CheckCircle2, Zap } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import type { ITopic } from "@/types/topics";
 import type { IProblemList } from "@/types/problems";
 import { useMemo } from "react";
-import { getLevelInfo } from "@/utils/levelUtils";
 import { useProfile } from "@/hooks/useProfile";
-import { getRankBadge } from "@/utils/rankBadge";
-import { RankJourney } from "@/components/common/RankJourney";
 
 interface RightSidebarProps {
   topics: ITopic[];
@@ -28,7 +25,6 @@ export default function RightSidebar({
   const { data: userProfile } = useProfile();
   const user = userProfile?.data;
   const points = user?.points ?? 0;
-  const levelInfo = getLevelInfo(points, user?.level, user?.levelXp);
 
   const currentTopic = topics.find((topic) => topic.id == selectedTopicId);
 
@@ -94,8 +90,6 @@ export default function RightSidebar({
       trackColor: "bg-red-500/15",
     },
   ];
-
-  const badge = getRankBadge(points, user?.level, user?.levelXp);
 
   return (
     <div className="space-y-6">
@@ -197,56 +191,19 @@ export default function RightSidebar({
         </div>
       </div>
 
-      {/* Level Progress Widget (Moved to Bottom) */}
-      <div className="relative overflow-hidden w-full">
-        <div className="relative z-10 flex items-center justify-between mb-5">
-          <div className="flex items-center gap-3.5">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-(--text-secondary) dark:text-(--dk-text-muted) mb-0.5">
-                Current Rank
-              </p>
-              <div className="flex items-center gap-2">
-                <span className="text-xl font-extrabold text-(--text-primary) dark:text-(--dk-text) tracking-tight leading-none">
-                  Level {levelInfo.level}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-(--text-secondary) dark:text-(--dk-text-muted) mb-0.5">
-              Total XP
-            </p>
-            <p
-              className={`text-lg font-extrabold ${badge.color} tracking-tight leading-none`}
-            >
-              {levelInfo.currentPoints}
-            </p>
-          </div>
+      {/* Total XP Summary Widget */}
+      <div className="rounded-xl p-5 border border-border bg-card/60 flex items-center justify-between">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">
+            Total XP
+          </p>
+          <p className="text-2xl font-extrabold text-amber-500 tracking-tight leading-none">
+            {points.toLocaleString()} XP
+          </p>
         </div>
-
-        <div className="relative z-10">
-          <div className="flex justify-between items-center text-xs font-semibold mb-2">
-            <span className={`tracking-tight ${badge.color}`}>
-              {levelInfo.levelXp}{" "}
-              <span className="text-[10px] uppercase">XP</span>
-            </span>
-            <span className="text-(--text-secondary) dark:text-(--dk-text-muted) tracking-tight">
-              {levelInfo.pointsForNextLevel}{" "}
-              <span className="text-[10px] uppercase">XP</span>
-            </span>
-          </div>
-          <div className="h-2 w-full bg-border/40 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-1000 relative overflow-hidden ${badge.bg.replace("/10", "")}`}
-              style={{ width: `${levelInfo.progressPercent}%` }}
-            >
-              <div className="absolute inset-0 bg-white/20 w-1/2 -skew-x-12 translate-x-[-150%] animate-[shimmer_2s_infinite]" />
-            </div>
-          </div>
+        <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500">
+          <Zap className="w-5 h-5 fill-current" />
         </div>
-
-        {/* Level Progression Journey */}
-        <RankJourney levelInfo={levelInfo} className="mt-6" />
       </div>
     </div>
   );

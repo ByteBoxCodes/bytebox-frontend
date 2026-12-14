@@ -15,10 +15,10 @@ export default function RewardsPreview() {
     show: { opacity: 1, scale: 1, y: 0, transition: { type: "spring" as const, stiffness: 200 } },
   };
 
-  const levels = [
-    { num: 1, title: "Novice", points: "0 - 100", icon: <Sparkles size={20} className="text-gray-400" /> },
-    { num: 5, title: "Coder", points: "500 - 1k", icon: <ArrowUpCircle size={20} className="text-emerald-400" /> },
-    { num: 10, title: "Master", points: "5k+", icon: <Gift size={20} className="text-purple-400" /> },
+  const tiers = [
+    { num: 1, title: "Tier 1", points: "250+ XP", icon: <Sparkles size={20} className="text-gray-400" /> },
+    { num: 3, title: "Tier 3", points: "1,500+ XP", icon: <ArrowUpCircle size={20} className="text-emerald-400" /> },
+    { num: 5, title: "Tier 5", points: "4,000+ XP", icon: <Gift size={20} className="text-purple-400" /> },
   ];
 
   return (
@@ -48,10 +48,10 @@ export default function RewardsPreview() {
             <Gift size={14} className="text-purple-400" /> Progression System
           </div>
           <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight text-(--text-primary)">
-            Level up and earn <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">rewards</span>
+            Earn XP and unlock <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">rewards</span>
           </h2>
           <p className="text-lg leading-relaxed text-(--text-tertiary) max-w-lg">
-            Every problem you solve earns you experience points. Level up to unlock exclusive badges, profile themes, and premium features for free.
+            Every problem you solve earns you experience points. Progress through Byte Pass tiers to unlock exclusive badges, profile frames, and premium perks.
           </p>
         </motion.div>
 
@@ -67,25 +67,25 @@ export default function RewardsPreview() {
           <div className="absolute left-8 top-10 bottom-10 w-0.5 bg-gradient-to-b from-gray-500/20 via-purple-500/50 to-pink-500/20" />
 
           <div className="space-y-6 relative z-10">
-            {levels.map((level) => (
+            {tiers.map((tier) => (
               <motion.div 
-                key={level.title}
+                key={tier.title}
                 variants={itemVariants}
                 whileHover={{ scale: 1.03, x: 10 }}
                 className="flex items-center gap-6 p-4 rounded-2xl border bg-(--bg-secondary) shadow-sm cursor-default"
                 style={{ borderColor: "var(--border-primary)" }}
               >
                 <div className="w-16 h-16 rounded-full border flex flex-col items-center justify-center bg-(--bg-primary) shadow-inner shrink-0 relative" style={{ borderColor: "var(--border-primary)" }}>
-                  <span className="text-xs text-(--text-tertiary) font-bold">LVL</span>
-                  <span className="text-xl font-black text-(--text-primary)">{level.num}</span>
+                  <span className="text-[10px] text-(--text-tertiary) font-bold">TIER</span>
+                  <span className="text-xl font-black text-(--text-primary)">{tier.num}</span>
                   <div className="absolute -right-2 -top-2 w-8 h-8 rounded-full border bg-(--bg-secondary) flex items-center justify-center" style={{ borderColor: "var(--border-primary)" }}>
-                    {level.icon}
+                    {tier.icon}
                   </div>
                 </div>
                 
                 <div>
-                  <h3 className="font-bold text-lg text-(--text-primary)">{level.title}</h3>
-                  <p className="text-sm font-mono text-(--text-tertiary)">{level.points} pts</p>
+                  <h3 className="font-bold text-lg text-(--text-primary)">{tier.title}</h3>
+                  <p className="text-sm font-mono text-(--text-tertiary)">{tier.points}</p>
                 </div>
               </motion.div>
             ))}

@@ -18,8 +18,6 @@ export interface IUserProfile {
   createdAt?: string;
   memberSince?: string;
   points?: number;
-  level?: number;
-  levelXp?: number;
   problemsSolved?: number;
   problemsAttempted?: number;
   avatarUrl?: string;
