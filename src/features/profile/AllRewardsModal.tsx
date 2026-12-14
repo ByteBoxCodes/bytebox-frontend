@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { IUserReward } from "@/types/rewards";
 import AchievementCard from "@/features/rewards/AchievementCard";
 import { Trophy, ChevronRight } from "lucide-react";
+import { normalizeRewardsWithCatalog } from "@/utils/rewardCatalog";
 
 interface Props {
   rewards: IUserReward[];
@@ -18,24 +19,27 @@ interface Props {
 
 const TYPE_LABELS: Record<string, string> = {
   ALL: "All Rewards",
+  BADGE: "Badges",
   TITLE: "Titles",
   AVATAR: "Avatar Frames",
-  CARD: "Cards",
 };
 
 export default function AllRewardsModal({ rewards, isOwnProfile }: Props) {
   const [selectedType, setSelectedType] = useState<string>("ALL");
 
   const validRewards = useMemo(
-    () => rewards.filter((r) => r.type !== "XP"),
+    () => normalizeRewardsWithCatalog(rewards),
     [rewards],
   );
 
   const types = useMemo(() => {
-    const uniqueTypes = Array.from(
-      new Set(validRewards.map((r) => r.type || "Misc")),
-    );
-    return ["ALL", ...uniqueTypes];
+    const order = ["BADGE", "TITLE", "AVATAR"];
+    const present = new Set(validRewards.map((r) => r.type || "Misc"));
+    const ordered = order.filter((t) => present.has(t));
+    present.forEach((t) => {
+      if (!ordered.includes(t)) ordered.push(t);
+    });
+    return ["ALL", ...ordered];
   }, [validRewards]);
 
   const displayedRewards = useMemo(() => {

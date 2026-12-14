@@ -549,7 +549,7 @@ export default function RewardsPage() {
                           >
                             {isClaimPending ? "..." : "Claim"}
                           </button>
-                        ) : isClaimed && api ? (
+                        ) : isClaimed && api && item.category !== "BADGE" ? (
                           <button
                             type="button"
                             disabled={isEquipPending}
@@ -567,6 +567,11 @@ export default function RewardsPage() {
                           >
                             {isEquipped ? "Unequip" : "Equip"}
                           </button>
+                        ) : isClaimed ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-500/12 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400">
+                            <Check className="w-3 h-3 stroke-[2.5]" />
+                            Unlocked
+                          </span>
                         ) : item.shopCost ? (
                           <Link
                             to="/shop"
@@ -730,7 +735,9 @@ export default function RewardsPage() {
                     >
                       Claim Collectible
                     </button>
-                  ) : selectedApi && selectedApi.claimed ? (
+                  ) : selectedApi &&
+                    selectedApi.claimed &&
+                    selectedItem.category !== "BADGE" ? (
                     <button
                       type="button"
                       disabled={isEquipPending}

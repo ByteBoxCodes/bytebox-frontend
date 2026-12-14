@@ -13,6 +13,7 @@ import { useGetMyRewards, useGetPublicRewards } from "@/hooks/useRewardHooks";
 import AchievementCard from "../rewards/AchievementCard";
 import AllRewardsModal from "./AllRewardsModal";
 import type { IUserReward } from "@/types/rewards";
+import { normalizeRewardsWithCatalog } from "@/utils/rewardCatalog";
 
 function ContributionHeatmap({ data }: { data: IHeatmapData[] }) {
   const monthsData = useMemo(() => {
@@ -146,7 +147,11 @@ export default function ProfileActivity({
 
   const isLoading = isOwnProfile ? isMyLoading : isPublicLoading;
   const rawRewards = isOwnProfile ? myData?.data : publicData?.data;
-  const rewards: IUserReward[] = Array.isArray(rawRewards) ? rawRewards : [];
+  const apiRewards: IUserReward[] = Array.isArray(rawRewards) ? rawRewards : [];
+  const rewards = useMemo(
+    () => normalizeRewardsWithCatalog(apiRewards),
+    [apiRewards],
+  );
 
   return (
     <section className="rounded-2xl border border-border/60 bg-(--bg-secondary) dark:bg-(--dk-surface) p-4 sm:p-5 space-y-8 overflow-hidden">
@@ -179,34 +184,46 @@ export default function ProfileActivity({
               </div>
             </div>
           ) : (
-            Object.entries(
-              rewards
-                .filter((reward) => reward.type !== "XP" && reward.claimed === true)
-                .reduce(
-                  (acc, reward) => {
-                    const type = reward.type || "Msc";
-                    if (!acc[type]) acc[type] = [];
-                    acc[type].push(reward);
-                    return acc;
-                  },
-                  {} as Record<string, IUserReward[]>,
-                ),
-            ).map(([type, typeRewards]) => (
-              <div key={type}>
-                <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2">
-                  {type}s
-                </h4>
-                <div className="flex flex-wrap items-center gap-2">
-                  {typeRewards.map((reward) => (
-                    <AchievementCard
-                      key={reward.id}
-                      reward={reward}
-                      isOwnProfile={isOwnProfile}
-                    />
-                  ))}
+            (["TITLE", "BADGE", "AVATAR"] as const).map((typeKey) => {
+              const typeRewards = rewards
+                .filter((reward) => reward.type === typeKey)
+                .sort((a, b) => Number(b.claimed) - Number(a.claimed));
+
+              if (typeRewards.length === 0) return null;
+
+              const claimedCount = typeRewards.filter((r) => r.claimed).length;
+              const label =
+                typeKey === "BADGE"
+                  ? "Badges"
+                  : typeKey === "TITLE"
+                    ? "Titles"
+                    : "Avatar Frames";
+
+              return (
+                <div
+                  key={typeKey}
+                  className="min-w-0 rounded-xl border border-border/50 bg-background/40 dark:bg-white/[0.02] p-3"
+                >
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <h4 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                      {label}
+                    </h4>
+                    <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded bg-muted/60 dark:bg-white/[0.06] text-muted-foreground">
+                      {claimedCount}/{typeRewards.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto pt-1.5 pb-1.5 px-1 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
+                    {typeRewards.map((reward) => (
+                      <AchievementCard
+                        key={reward.id}
+                        reward={reward}
+                        isOwnProfile={isOwnProfile}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

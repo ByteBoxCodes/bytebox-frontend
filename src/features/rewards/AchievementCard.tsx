@@ -44,19 +44,32 @@ export default function AchievementCard({
 
   const IconComponent = config.icon as React.ElementType;
 
-  // Visual states
-  const isLocked = !reward.eligible;
+  const isEquippable = reward.type === "TITLE" || reward.type === "AVATAR";
+
+  // Visual states — unclaimed items always appear locked in Profile Achievements
+  const isLocked = !reward.claimed && !(isOwnProfile && reward.eligible);
+  const showLockedVisual = !reward.claimed;
   const isEligibleButUnclaimed = reward.eligible && !reward.claimed;
   const isClaimedUnEquipped = reward.claimed && !reward.equipped;
-  const isEquipped = reward.equipped;
+  const isEquipped = isEquippable && reward.equipped;
 
   const handleCardClick = () => {
-    if (!isOwnProfile) return;
-    if (isLocked) return;
-    if (isEligibleButUnclaimed) setShowClaimModal(true);
-    if (isClaimedUnEquipped) setShowEquipModal(true);
-    if (isEquipped && reward.type !== "XP") {
+    if (!isOwnProfile) {
+      if (variant === "compact") setShowPreviewModal(true);
+      return;
+    }
+    if (!reward.claimed) {
+      if (reward.eligible && !reward.shopOnly) {
+        setShowClaimModal(true);
+      } else {
+        setShowPreviewModal(true);
+      }
+      return;
+    }
+    if (isEquippable) {
       setShowEquipModal(true);
+    } else {
+      setShowPreviewModal(true);
     }
   };
 
@@ -82,38 +95,50 @@ export default function AchievementCard({
           <Tooltip>
             <TooltipTrigger asChild>
               <div
-                className={`relative inline-flex cursor-pointer transition-all duration-300 ${
-                  isLocked ? "grayscale opacity-50" : "hover:scale-105"
-                } ${isEligibleButUnclaimed && isOwnProfile ? "animate-pulse" : ""}`}
+                className={`relative inline-flex shrink-0 cursor-pointer transition-all duration-300 ${
+                  showLockedVisual ? "grayscale opacity-45 hover:opacity-75" : "hover:scale-105"
+                }`}
                 onClick={handleCardClick}
               >
                 {/* Status Badge Overlays */}
-                {isLocked && (
-                  <div className="absolute -top-1.5 -right-1.5 z-10 bg-background border border-border rounded-full p-[2px] shadow-sm text-muted-foreground/80">
-                    <Lock size={10} />
+                {showLockedVisual && (
+                  <div className="absolute -top-1 -right-1 z-10 bg-background border border-border rounded-full p-[2.5px] shadow-sm text-muted-foreground">
+                    <Lock size={9} />
                   </div>
                 )}
 
                 {isEligibleButUnclaimed && isOwnProfile && (
-                  <div className="absolute -top-1 -right-1 z-10 bg-background rounded-full p-0.5">
+                  <div className="absolute -bottom-0.5 -right-0.5 z-10 bg-background rounded-full p-0.5">
                     <div
-                      className={`w-2.5 h-2.5 rounded-full ${config.color} animate-ping bg-current`}
+                      className={`w-2 h-2 rounded-full ${config.color} animate-ping bg-current`}
                     />
                   </div>
                 )}
 
-                {/* Render the actual reward component directly */}
-                <IconComponent className="" />
+                {/* Render compactly sized reward within exact layout bounds */}
+                <div
+                  className={
+                    reward.type === "BADGE"
+                      ? "w-[46px] h-[48px] flex items-center justify-center [&>*]:scale-[0.49] [&>*]:shrink-0"
+                      : reward.type === "AVATAR"
+                        ? "w-[50px] h-[50px] flex items-center justify-center [&>*]:scale-[0.7] [&>*]:shrink-0"
+                        : "inline-flex items-center [&>div>div>div]:px-3 [&>div>div>div]:py-1.5 [&>div>div>div]:gap-1.5 [&_svg]:w-3.5 [&_svg]:h-3.5 [&_span]:text-[11.5px]"
+                  }
+                >
+                  <IconComponent className="" />
+                </div>
               </div>
             </TooltipTrigger>
             <TooltipContent side="top">
-              <div className="flex flex-col gap-0.5 text-xs text-center py-0.5 max-w-[180px]">
+              <div className="flex flex-col gap-0.5 text-xs text-center py-0.5 max-w-[200px]">
                 <span className="font-bold">{reward.name}</span>
                 <span className="text-muted-foreground">
-                  {isLocked
-                    ? "Locked"
+                  {showLockedVisual
+                    ? isEligibleButUnclaimed && isOwnProfile && !reward.shopOnly
+                      ? "Unlocked — Click to claim"
+                      : `Locked • ${config.description}`
                     : isEquipped
-                      ? "Active"
+                      ? "Equipped"
                       : config.description}
                 </span>
               </div>
@@ -153,7 +178,7 @@ export default function AchievementCard({
 
             {/* Product Icon / Title Display */}
             <div
-              className={`relative mb-5 mt-2 transform transition-all duration-500 group-hover:scale-110 group-hover:-translate-y-2 ${isLocked ? "grayscale opacity-50" : ""}`}
+              className={`relative mb-5 mt-2 transform transition-all duration-500 group-hover:scale-110 group-hover:-translate-y-2 ${showLockedVisual ? "grayscale opacity-50" : ""}`}
             >
               <IconComponent className="" />
             </div>
@@ -188,7 +213,7 @@ export default function AchievementCard({
                   <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
                     <CheckCircle className="w-3.5 h-3.5" /> Active
                   </div>
-                  {isOwnProfile && reward.type !== "XP" && (
+                  {isOwnProfile && isEquippable && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -199,7 +224,7 @@ export default function AchievementCard({
                     </Button>
                   )}
                 </div>
-              ) : isEligibleButUnclaimed && isOwnProfile ? (
+              ) : isEligibleButUnclaimed && isOwnProfile && !reward.shopOnly ? (
                 <Button
                   onClick={() => setShowClaimModal(true)}
                   disabled={isClaimPending}
@@ -207,15 +232,17 @@ export default function AchievementCard({
                 >
                   Claim Reward
                 </Button>
-              ) : isClaimedUnEquipped &&
-                isOwnProfile &&
-                reward.type !== "XP" ? (
+              ) : isClaimedUnEquipped && isOwnProfile && isEquippable ? (
                 <Button
                   onClick={() => setShowEquipModal(true)}
                   className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-xs transition-all active:scale-95 shadow-lg bg-foreground text-background hover:opacity-90"
                 >
                   Set as Active
                 </Button>
+              ) : reward.claimed ? (
+                <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold border border-emerald-500/20">
+                  <CheckCircle className="w-3.5 h-3.5" /> Collected
+                </div>
               ) : null}
             </div>
           </div>
@@ -315,7 +342,11 @@ export default function AchievementCard({
               <div className="relative flex items-center justify-center gap-2 p-3.5 rounded-xl bg-card">
                 <Lock className="w-4 h-4 text-muted-foreground" />
                 <span className="text-[13px] font-bold text-muted-foreground tracking-wide">
-                  Locked Objective
+                  {reward.claimed
+                    ? "Collected Reward"
+                    : reward.shopOnly
+                      ? "Purchase in ByteBox Shop"
+                      : "Locked Objective"}
                 </span>
               </div>
             </div>

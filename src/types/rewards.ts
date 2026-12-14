@@ -1,7 +1,7 @@
 export interface IUserReward {
   id: string;
   name: string;
-  type: "XP" | "TITLE" | "AVATAR" | "CARD" | string;
+  type: "XP" | "TITLE" | "AVATAR" | "BADGE" | "CARD" | string;
   value: string;
   conditionType: string;
   conditionValue: number;
