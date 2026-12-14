@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import {
   Ampersand,
   Asterisk,
@@ -31,13 +32,14 @@ interface QuestMapLevelProps {
   isLoading: boolean;
   isActiveLevel: boolean;
   activeProblemId?: string;
-  difficultyFilter: "ALL" | Difficulty;
-  statusFilter: "ALL" | "SOLVED" | "UNSOLVED";
 }
 
 interface FlowNode {
   problem: IProblemList;
   stageLabel: string;
+  isUnlocked: boolean;
+  isLevelNext: boolean;
+  previousTitle?: string;
 }
 
 type SlotContent =
@@ -95,27 +97,45 @@ function getDifficultyBadgeStyle(diff: Difficulty) {
 }
 
 /**
- * Packs problems into slots (mostly 1 problem, with occasional 2-problem
- * parallel branches in the middle of a row so A -> (B, C) -> D flows cleanly),
- * then lays them out 3 slots per row in a Z-shape (LTR then RTL) ending at the Chest.
+ * Enforces sequential per-level unlocking and packs problems into a Z-shape
+ * serpentine flowchart (3 slots per row, LTR then RTL) with occasional branches.
  */
 function buildSerpentineRows(
   problems: IProblemList[],
   levelNumber: number,
-): SerpentineRow[] {
-  if (problems.length === 0) return [];
+): { rows: SerpentineRow[]; nodes: FlowNode[] } {
+  if (problems.length === 0) return { rows: [], nodes: [] };
+
+  let allPrevSolved = true;
+  let assignedNext = false;
+
+  const flowNodes: FlowNode[] = problems.map((problem, idx) => {
+    const isUnlocked = idx === 0 || allPrevSolved || problem.solved;
+    const isLevelNext = !problem.solved && isUnlocked && !assignedNext;
+    if (isLevelNext) {
+      assignedNext = true;
+    }
+    if (!problem.solved) {
+      allPrevSolved = false;
+    }
+
+    return {
+      problem,
+      stageLabel: `${levelNumber}.${idx + 1}`,
+      isUnlocked,
+      isLevelNext,
+      previousTitle: idx > 0 ? problems[idx - 1].title : undefined,
+    };
+  });
 
   const slots: SlotContent[] = [];
   let i = 0;
+  const branchOffset = (levelNumber % 2) + 1;
 
-  // Pick deterministic branch points (e.g. middle slot of rows, ~every 5 problems)
-  // only when there is a previous slot and a next problem so A -> (B, C) -> D always has A and D.
-  const branchOffset = (levelNumber % 2) + 1; // 1 or 2
-
-  while (i < problems.length) {
+  while (i < flowNodes.length) {
     const slotPosInRow = slots.length % 3;
     const isMiddleSlot = slotPosInRow === 1;
-    const hasEnoughAfter = i + 2 < problems.length;
+    const hasEnoughAfter = i + 2 < flowNodes.length;
     const shouldBranch =
       isMiddleSlot &&
       hasEnoughAfter &&
@@ -124,16 +144,13 @@ function buildSerpentineRows(
     if (shouldBranch) {
       slots.push({
         kind: "nodes",
-        nodes: [
-          { problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` },
-          { problem: problems[i + 1], stageLabel: `${levelNumber}.${i + 2}` },
-        ],
+        nodes: [flowNodes[i], flowNodes[i + 1]],
       });
       i += 2;
     } else {
       slots.push({
         kind: "nodes",
-        nodes: [{ problem: problems[i], stageLabel: `${levelNumber}.${i + 1}` }],
+        nodes: [flowNodes[i]],
       });
       i += 1;
     }
@@ -159,7 +176,7 @@ function buildSerpentineRows(
     rows.push({ direction, columns, endCol });
   }
 
-  return rows;
+  return { rows, nodes: flowNodes };
 }
 
 function isSlotSolved(slot: SlotContent | null, isLevelCleared: boolean) {
@@ -169,8 +186,10 @@ function isSlotSolved(slot: SlotContent | null, isLevelCleared: boolean) {
 }
 
 function slotHasActive(slot: SlotContent | null, activeProblemId?: string) {
-  if (!slot || slot.kind !== "nodes" || !activeProblemId) return false;
-  return slot.nodes.some((n) => n.problem.id === activeProblemId);
+  if (!slot || slot.kind !== "nodes") return false;
+  return slot.nodes.some(
+    (n) => n.isLevelNext || (activeProblemId && n.problem.id === activeProblemId),
+  );
 }
 
 export default function QuestMapLevel({
@@ -180,8 +199,6 @@ export default function QuestMapLevel({
   isLoading,
   isActiveLevel,
   activeProblemId,
-  difficultyFilter,
-  statusFilter,
 }: QuestMapLevelProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -189,16 +206,10 @@ export default function QuestMapLevel({
     (a, b) => (a.orderIndex || 0) - (b.orderIndex || 0),
   );
 
-  const filteredProblems = sortedProblems.filter((p) => {
-    if (difficultyFilter !== "ALL" && p.difficulty !== difficultyFilter) {
-      return false;
-    }
-    if (statusFilter === "SOLVED" && !p.solved) return false;
-    if (statusFilter === "UNSOLVED" && p.solved) return false;
-    return true;
-  });
-
-  const serpentineRows = buildSerpentineRows(filteredProblems, levelNumber);
+  const { rows: serpentineRows, nodes: mobileNodes } = buildSerpentineRows(
+    sortedProblems,
+    levelNumber,
+  );
 
   const totalCount = topic.totalProblems || sortedProblems.length;
   const solvedCount =
@@ -328,11 +339,11 @@ export default function QuestMapLevel({
                     />
                   ))}
                 </div>
-              ) : filteredProblems.length === 0 ? (
+              ) : sortedProblems.length === 0 ? (
                 <div className="py-6 text-center">
                   <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-border dark:border-white/15 text-xs text-muted-foreground">
                     <Sparkles className="w-3.5 h-3.5" />
-                    No stages match the active filter in this level.
+                    No stages available in this level yet.
                   </div>
                 </div>
               ) : (
@@ -345,7 +356,6 @@ export default function QuestMapLevel({
 
                       return (
                         <div key={rowIdx} className="flex flex-col">
-                          {/* 5-track Grid: Slot 0 | Conn 0-1 | Slot 1 | Conn 1-2 | Slot 2 */}
                           <div className="grid grid-cols-[1fr_44px_1fr_44px_1fr] items-center">
                             <SlotCell
                               slot={col0}
@@ -394,7 +404,6 @@ export default function QuestMapLevel({
                             />
                           </div>
 
-                          {/* Vertical Turn Connector between Row r and Row r+1 */}
                           {nextRow && (
                             <div className="grid grid-cols-[1fr_44px_1fr_44px_1fr] h-11">
                               <div className="flex justify-center">
@@ -429,23 +438,19 @@ export default function QuestMapLevel({
 
                   {/* Mobile: Compact Vertical Flow */}
                   <div className="md:hidden flex flex-col items-center">
-                    {filteredProblems.map((problem, idx) => {
-                      const isCurrent = problem.id === activeProblemId;
-                      return (
-                        <div
-                          key={problem.id}
-                          className="w-full flex flex-col items-center"
-                        >
-                          <SubLevelNode
-                            problem={problem}
-                            stageLabel={`${levelNumber}.${idx + 1}`}
-                            isCurrent={isCurrent}
-                            delay={Math.min(idx * 0.03, 0.2)}
-                          />
-                          <div className="h-5 border-l-2 border-dashed border-border dark:border-white/15" />
-                        </div>
-                      );
-                    })}
+                    {mobileNodes.map((node, idx) => (
+                      <div
+                        key={node.problem.id}
+                        className="w-full flex flex-col items-center"
+                      >
+                        <SubLevelNode
+                          node={node}
+                          isGlobalActive={node.problem.id === activeProblemId}
+                          delay={Math.min(idx * 0.03, 0.2)}
+                        />
+                        <div className="h-5 border-l-2 border-dashed border-border dark:border-white/15" />
+                      </div>
+                    ))}
                     <ChestNode
                       isLevelCleared={isLevelCleared}
                       levelNumber={levelNumber}
@@ -502,9 +507,8 @@ function SlotCell({
       {slot.nodes.map((node, i) => (
         <SubLevelNode
           key={node.problem.id}
-          problem={node.problem}
-          stageLabel={node.stageLabel}
-          isCurrent={node.problem.id === activeProblemId}
+          node={node}
+          isGlobalActive={node.problem.id === activeProblemId}
           delay={i * 0.04}
         />
       ))}
@@ -513,18 +517,92 @@ function SlotCell({
 }
 
 function SubLevelNode({
-  problem,
-  stageLabel,
-  isCurrent,
+  node,
+  isGlobalActive,
   delay,
 }: {
-  problem: IProblemList;
-  stageLabel: string;
-  isCurrent: boolean;
+  node: FlowNode;
+  isGlobalActive: boolean;
   delay: number;
 }) {
+  const { problem, stageLabel, isUnlocked, isLevelNext, previousTitle } = node;
   const isSolved = problem.solved;
   const xp = getXP(problem.difficulty);
+
+  const cardClasses = `group relative flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all duration-200 w-full shadow-sm ${
+    !isUnlocked
+      ? "bg-muted/35 dark:bg-white/[0.02] border-border/60 dark:border-white/10 opacity-60 cursor-not-allowed"
+      : isLevelNext
+        ? "bg-linear-to-r from-orange-500/18 via-orange-500/10 to-card dark:to-[#1d1918] border-orange-500/60 shadow-orange-500/15 hover:-translate-y-0.5 hover:shadow-lg"
+        : isSolved
+          ? "bg-card/95 dark:bg-[#17211c] border-emerald-500/40 hover:border-emerald-500/65 shadow-emerald-500/10 hover:-translate-y-0.5 hover:shadow-lg"
+          : "bg-card/90 dark:bg-[#1c1c20] border-border dark:border-white/12 hover:border-orange-500/40 hover:-translate-y-0.5 hover:shadow-lg"
+  }`;
+
+  const innerContent = (
+    <>
+      <div
+        className={`relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-[11px] transition-transform ${
+          !isUnlocked
+            ? "bg-muted dark:bg-white/10 text-muted-foreground"
+            : isLevelNext
+              ? "bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)] group-hover:scale-110"
+              : isSolved
+                ? "bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)] group-hover:scale-110"
+                : "bg-muted dark:bg-white/10 text-muted-foreground group-hover:text-foreground group-hover:scale-110"
+        }`}
+      >
+        {!isUnlocked ? (
+          <Lock className="w-3.5 h-3.5" />
+        ) : isSolved ? (
+          <Check className="w-3.5 h-3.5 stroke-[3]" />
+        ) : isLevelNext ? (
+          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+        ) : (
+          <span className="tabular-nums">{stageLabel}</span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0 text-left">
+        <span
+          className={`block text-xs sm:text-[13px] font-semibold truncate ${
+            !isUnlocked
+              ? "text-muted-foreground"
+              : isLevelNext
+                ? "text-orange-600 dark:text-orange-300"
+                : isSolved
+                  ? "text-emerald-700 dark:text-emerald-300"
+                  : "text-foreground"
+          }`}
+        >
+          {problem.title}
+        </span>
+
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span
+            className={`text-[9px] font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider ${getDifficultyBadgeStyle(
+              problem.difficulty,
+            )}`}
+          >
+            {problem.difficulty}
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
+            <Zap className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
+            {xp} XP
+          </span>
+          {!isUnlocked ? (
+            <span className="ml-auto text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Locked
+            </span>
+          ) : isLevelNext ? (
+            <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-orange-500 animate-pulse">
+              Play
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <motion.div
@@ -539,7 +617,7 @@ function SubLevelNode({
       }}
       className="relative w-full"
     >
-      {isCurrent && (
+      {isGlobalActive && isUnlocked && (
         <motion.div
           aria-hidden="true"
           animate={{
@@ -555,67 +633,25 @@ function SubLevelNode({
         />
       )}
 
-      <Link
-        to={`/problem/${problem.id}`}
-        className={`group relative flex items-center gap-2.5 px-3 py-2 rounded-2xl border transition-all duration-200 w-full shadow-sm hover:-translate-y-0.5 hover:shadow-lg ${
-          isCurrent
-            ? "bg-linear-to-r from-orange-500/18 via-orange-500/10 to-card dark:to-[#1d1918] border-orange-500/60 shadow-orange-500/15"
-            : isSolved
-              ? "bg-card/95 dark:bg-[#17211c] border-emerald-500/40 hover:border-emerald-500/65 shadow-emerald-500/10"
-              : "bg-card/90 dark:bg-[#1c1c20] border-border dark:border-white/12 hover:border-orange-500/40"
-        }`}
-      >
-        <div
-          className={`relative w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-[11px] transition-transform group-hover:scale-110 ${
-            isCurrent
-              ? "bg-orange-500 text-white shadow-[0_0_14px_rgba(249,115,22,0.55)]"
-              : isSolved
-                ? "bg-emerald-500 text-white shadow-[0_0_12px_rgba(16,185,129,0.45)]"
-                : "bg-muted dark:bg-white/10 text-muted-foreground group-hover:text-foreground"
-          }`}
+      {isUnlocked ? (
+        <Link to={`/problem/${problem.id}`} className={cardClasses}>
+          {innerContent}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={() =>
+            toast.info(
+              previousTitle
+                ? `Solve "${previousTitle}" first to unlock "${problem.title}".`
+                : `Solve the previous stage first to unlock "${problem.title}".`,
+            )
+          }
+          className={cardClasses}
         >
-          {isSolved ? (
-            <Check className="w-3.5 h-3.5 stroke-[3]" />
-          ) : isCurrent ? (
-            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-          ) : (
-            <span className="tabular-nums">{stageLabel}</span>
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <span
-            className={`block text-xs sm:text-[13px] font-semibold truncate ${
-              isCurrent
-                ? "text-orange-600 dark:text-orange-300"
-                : isSolved
-                  ? "text-emerald-700 dark:text-emerald-300"
-                  : "text-foreground"
-            }`}
-          >
-            {problem.title}
-          </span>
-
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span
-              className={`text-[9px] font-bold px-1.5 py-0.2 rounded border uppercase tracking-wider ${getDifficultyBadgeStyle(
-                problem.difficulty,
-              )}`}
-            >
-              {problem.difficulty}
-            </span>
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
-              <Zap className="w-2.5 h-2.5 text-amber-500 fill-amber-500" />
-              {xp} XP
-            </span>
-            {isCurrent && (
-              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-orange-500 animate-pulse">
-                Play
-              </span>
-            )}
-          </div>
-        </div>
-      </Link>
+          {innerContent}
+        </button>
+      )}
     </motion.div>
   );
 }
@@ -716,7 +752,6 @@ function HorizontalConnector({
   const dstSolved = isSlotSolved(dstSlot, isLevelCleared);
   const isLit = srcSolved && dstSolved;
 
-  // ViewBox: 44 wide x 88 tall (center y=44; top branch y=18, bottom branch y=70)
   const paths: string[] = [];
   if (isSplit) {
     if (direction === "ltr") {

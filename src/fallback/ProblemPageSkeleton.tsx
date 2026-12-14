@@ -14,7 +14,7 @@ export default function ProblemPageSkeleton() {
                 <Skeleton className="h-3 w-56" />
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <Skeleton className="h-4 w-10" />
               {Array.from({ length: 7 }).map((_, i) => (
                 <div key={i} className="flex items-center">
@@ -22,16 +22,8 @@ export default function ProblemPageSkeleton() {
                   {i < 6 && <Skeleton className="w-3 h-0.5" />}
                 </div>
               ))}
+              <Skeleton className="h-8 w-40 rounded-xl ml-2" />
             </div>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <Skeleton className="h-7 w-24 rounded-lg" />
-              <Skeleton className="h-7 w-14 rounded-lg" />
-              <Skeleton className="h-7 w-16 rounded-lg" />
-              <Skeleton className="h-7 w-14 rounded-lg" />
-            </div>
-            <Skeleton className="h-7 w-40 rounded-xl" />
           </div>
         </div>
       </div>
