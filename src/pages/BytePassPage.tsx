@@ -6,9 +6,9 @@ import {
   Coins,
   Crown,
   Gift,
+  Info,
   Lock,
   Shield,
-  Sparkles,
   Ticket,
   Trophy,
   Zap,
@@ -27,6 +27,20 @@ import { useClaimReward, useGetMyRewards } from "@/hooks/useRewardHooks";
 import { getLevelInfo } from "@/utils/levelUtils";
 import { isAuthenticated } from "@/utils/isAuthenticated";
 import type { IUserReward } from "@/types/rewards";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 function findRewardMapKey(rewardTitle: string): string | undefined {
   return Object.entries(REWARD_MAP).find(
@@ -46,6 +60,15 @@ function renderFallbackIcon(tag: string) {
   return <Icon className="w-4 h-4" />;
 }
 
+interface SelectedMilestoneInfo {
+  reward: Reward;
+  apiReward?: IUserReward;
+  isPassTrack: boolean;
+  isUnlocked: boolean;
+  level: number;
+  problemsRequired: number;
+}
+
 function CompactTierSlot({
   label,
   tag,
@@ -57,6 +80,7 @@ function CompactTierSlot({
   apiReward,
   problemsRequired,
   level,
+  onInspect,
 }: {
   label: string;
   tag: string;
@@ -68,46 +92,48 @@ function CompactTierSlot({
   apiReward?: IUserReward;
   problemsRequired?: number;
   level: number;
+  onInspect?: () => void;
 }) {
   const { mutate: claimReward, isPending } = useClaimReward();
 
   const lockedByPass = isPassTrack && !isPremiumUser;
   const isClaimed = apiReward?.claimed ?? false;
   const isEligible = apiReward?.eligible ?? isUnlocked;
+  const isMilestone = Boolean(milestoneReward);
   const canClaim = Boolean(
-    milestoneReward && apiReward && isEligible && !isClaimed && !lockedByPass,
+    isMilestone && apiReward && isEligible && !isClaimed && !lockedByPass,
   );
 
-  const isMilestone = Boolean(milestoneReward);
+  const isCompleted = isClaimed || (!isMilestone && isUnlocked && !lockedByPass);
 
   return (
     <div
-      className={`group relative flex items-center justify-between gap-2.5 rounded-xl border transition-all duration-150 ${
+      className={`group flex items-center justify-between gap-2.5 rounded-xl border transition-all duration-150 ${
         isMilestone ? "px-3.5 py-2.5" : "px-3 py-2"
       } ${
-        isClaimed || (!isMilestone && isUnlocked && !lockedByPass)
+        isCompleted
           ? isPassTrack
-            ? "border-amber-500/35 bg-amber-500/[0.08]"
-            : "border-emerald-500/35 bg-emerald-500/[0.07]"
+            ? "border-amber-500/35 bg-amber-500/[0.07]"
+            : "border-emerald-500/35 bg-emerald-500/[0.06]"
           : canClaim
             ? isPassTrack
-              ? "border-amber-400/60 bg-linear-to-r from-amber-500/15 to-card shadow-sm shadow-amber-500/10"
-              : "border-orange-500/55 bg-linear-to-r from-orange-500/12 to-card shadow-sm shadow-orange-500/10"
+              ? "border-amber-400/60 bg-amber-500/10 shadow-xs"
+              : "border-orange-500/50 bg-orange-500/10 shadow-xs"
             : isPassTrack
-              ? "border-amber-500/15 bg-card/70 dark:bg-[#16151a]/85"
-              : "border-border/80 dark:border-white/10 bg-card/80 dark:bg-[#16161a]/85"
+              ? "border-amber-500/15 bg-card/75 dark:bg-[#16151a]"
+              : "border-border dark:border-white/10 bg-card/85 dark:bg-[#16161a]"
       }`}
     >
-      {/* Left: Icon + Short Label */}
+      {/* Left: Icon + Clean Label */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div
           className={`relative w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-            isClaimed || (!isMilestone && isUnlocked && !lockedByPass)
+            isCompleted
               ? isPassTrack
                 ? "bg-amber-500/15 border-amber-500/30 text-amber-500"
                 : "bg-emerald-500/15 border-emerald-500/30 text-emerald-500"
               : lockedByPass || !isUnlocked
-                ? "bg-muted/70 dark:bg-white/[0.04] border-border dark:border-white/10 text-muted-foreground opacity-75"
+                ? "bg-muted/70 dark:bg-white/[0.04] border-border dark:border-white/10 text-muted-foreground opacity-70"
                 : milestoneReward
                   ? `${milestoneReward.bg} ${milestoneReward.border} ${milestoneReward.color}`
                   : "bg-muted dark:bg-white/[0.06] border-border text-foreground"
@@ -126,47 +152,53 @@ function CompactTierSlot({
           )}
 
           {lockedByPass && (
-            <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
+            <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center">
               <Lock className="w-2 h-2" />
             </span>
           )}
         </div>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={`text-xs sm:text-[13px] font-bold truncate ${
-                isClaimed || (!isMilestone && isUnlocked && !lockedByPass)
-                  ? "text-foreground"
-                  : !isUnlocked || lockedByPass
-                    ? "text-muted-foreground"
-                    : "text-foreground"
-              }`}
-            >
-              {label}
-            </span>
-            {isMilestone && (
-              <span
-                className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0 ${
-                  isPassTrack
-                    ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
-                    : "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
-                }`}
-              >
-                {tag}
-              </span>
-            )}
-          </div>
-          {isMilestone && problemsRequired && (
-            <p className="text-[10px] text-muted-foreground truncate">
-              Lvl {level} • {problemsRequired} solved
-            </p>
-          )}
-        </div>
+        <span
+          className={`text-xs sm:text-[13px] font-semibold truncate ${
+            isCompleted || canClaim
+              ? "text-foreground"
+              : !isUnlocked || lockedByPass
+                ? "text-muted-foreground"
+                : "text-foreground"
+          }`}
+        >
+          {label}
+        </span>
       </div>
 
-      {/* Right: Compact Status / Claim Pill */}
-      <div className="shrink-0">
+      {/* Right: Info Tooltip + Action/Status */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {milestoneReward && onInspect && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onInspect}
+                aria-label={`Details for ${label}`}
+                className="w-6 h-6 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/60 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Info className="w-3.5 h-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-[220px] text-xs p-2.5 space-y-1">
+              <p className="font-semibold">{milestoneReward.title}</p>
+              <p className="opacity-85 leading-relaxed">
+                {milestoneReward.description}
+              </p>
+              {problemsRequired && (
+                <p className="text-[10px] font-semibold uppercase tracking-wider opacity-75 pt-0.5">
+                  Requires Lvl {level} • {problemsRequired} solved
+                </p>
+              )}
+            </TooltipContent>
+          </Tooltip>
+        )}
+
         {isMilestone && canClaim && apiReward ? (
           <button
             type="button"
@@ -180,34 +212,31 @@ function CompactTierSlot({
           >
             {isPending ? "..." : "Claim"}
           </button>
-        ) : isClaimed || (!isMilestone && isUnlocked && !lockedByPass) ? (
+        ) : isCompleted ? (
           <span
-            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md ${
+            aria-label={isClaimed ? "Claimed" : "Unlocked"}
+            className={`w-6 h-6 rounded-md flex items-center justify-center ${
               isPassTrack
                 ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
                 : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
             }`}
           >
-            <Check className="w-3 h-3 stroke-[3]" />
-            {isClaimed ? "Claimed" : "Unlocked"}
+            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
           </span>
         ) : lockedByPass ? (
           isAuth ? (
             <Link
               to="/pricing"
-              className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline px-1.5 py-0.5"
+              title="Unlock with PRO Pass"
+              className="w-6 h-6 rounded-md bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 flex items-center justify-center transition-colors"
             >
-              <Crown className="w-3 h-3" />
-              PRO
+              <Crown className="w-3.5 h-3.5" />
             </Link>
           ) : (
             <Lock className="w-3.5 h-3.5 text-amber-500/70" />
           )
         ) : (
-          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
-            <Lock className="w-3 h-3" />
-            {tag !== "Milestone" ? tag : `Lv ${level}`}
-          </span>
+          <Lock className="w-3.5 h-3.5 text-muted-foreground/60" />
         )}
       </div>
     </div>
@@ -220,8 +249,11 @@ export default function BytePassPage() {
   const { data: statsRaw } = useUserStats();
   const { data: rewardsData } = useGetMyRewards();
   const isPremiumUser = useIsPremium();
+  const { mutate: claimReward, isPending: isClaimPending } = useClaimReward();
 
   const [selectedChapter, setSelectedChapter] = useState<string>("ALL");
+  const [selectedMilestone, setSelectedMilestone] =
+    useState<SelectedMilestoneInfo | null>(null);
 
   const token = localStorage.getItem("token");
   const currentUser = token ? (profileData?.data ?? profileData) : null;
@@ -251,291 +283,371 @@ export default function BytePassPage() {
   }, [selectedChapter]);
 
   return (
-    <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[300px]
-                   bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.10),transparent_65%)]
-                   dark:bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.14),transparent_62%)]"
-      />
-
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Clean Byte Pass Header Summary Card */}
-        <div className="rounded-2xl border border-border dark:border-white/10 bg-card/90 dark:bg-[#141417]/95 backdrop-blur-md p-5 sm:p-6 shadow-lg">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-linear-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/20">
+    <TooltipProvider delayDuration={150}>
+      <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+          {/* Clean Header (matching ShopPage) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-(--border-primary) dark:border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
                 <Ticket className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="flex items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                     Byte Pass
                   </h1>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/10 border border-orange-500/25 text-orange-600 dark:text-orange-400">
-                    <Sparkles className="w-3 h-3" />
-                    Levels 1–50
-                  </span>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="About Byte Pass"
+                        className="text-muted-foreground hover:text-foreground transition-colors cursor-help"
+                      >
+                        <Info className="w-4 h-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" className="max-w-xs text-xs">
+                      Progress from Level 1 to 50 by earning XP. Unlock Free
+                      rewards on the left track and PRO Pass rewards on the
+                      right track.
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  Earn XP to level up from 1 to 50 — claim Free rewards on the
-                  left and Pass rewards on the right.
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Season 1 • Levels 1–50 progression rewards
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               {isAuth && (
-                <div className="flex items-center gap-4 px-4 py-2 rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Level
-                    </p>
-                    <p className="text-sm font-black text-foreground tabular-nums">
-                      Lvl {userLevel}
-                    </p>
-                  </div>
-                  <div className="w-px h-6 bg-border dark:bg-white/10" />
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Next Level
-                    </p>
-                    <p className="text-xs font-bold text-foreground tabular-nums">
-                      {levelInfo.levelXp}/{levelInfo.pointsForNextLevel} XP
-                    </p>
-                  </div>
-                  <div className="w-px h-6 bg-border dark:bg-white/10" />
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Total XP
-                    </p>
-                    <p className="inline-flex items-center gap-1 text-sm font-black text-amber-500 tabular-nums">
-                      <Zap className="w-3.5 h-3.5 fill-current" />
-                      {totalPoints.toLocaleString()}
-                    </p>
+                <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                  <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+                  <div className="leading-none">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                      Level {userLevel}
+                    </span>
+                    <span className="text-sm font-black text-amber-600 dark:text-amber-300 tabular-nums">
+                      {totalPoints.toLocaleString()} XP
+                    </span>
                   </div>
                 </div>
               )}
 
               {isPremiumUser ? (
-                <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/12 border border-amber-500/35 text-amber-600 dark:text-amber-300 text-xs font-bold">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/12 border border-amber-500/35 text-amber-600 dark:text-amber-300 text-xs font-bold">
                   <Crown className="w-4 h-4 fill-current" />
-                  <span>PRO Pass Active</span>
+                  <span>PRO Active</span>
                 </div>
               ) : (
                 <Link
                   to="/pricing"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-500/20 hover:opacity-95 transition-opacity"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-xs hover:opacity-95 transition-opacity"
                 >
-                  <Crown className="w-4 h-4" />
-                  <span>Unlock PRO Pass</span>
+                  <Crown className="w-3.5 h-3.5" />
+                  <span>Unlock PRO</span>
                 </Link>
               )}
             </div>
           </div>
 
-          {/* Season Progress Bar + Chapter Tabs */}
-          <div className="mt-5 pt-4 border-t border-border/60 dark:border-white/[0.08] space-y-4">
-            <div>
-              <div className="flex items-center justify-between text-xs font-medium mb-1.5">
-                <span className="text-muted-foreground">
-                  Pass Progress (Level {userLevel} / 50)
-                </span>
-                <span className="font-bold text-foreground tabular-nums">
-                  {passProgressPercent}%
-                </span>
-              </div>
-              <div className="h-2 w-full rounded-full bg-muted dark:bg-white/10 overflow-hidden">
+          {/* Slim Season Progress + Chapter Filter Row */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PASS_CHAPTERS.map((ch) => (
+                <button
+                  key={ch.key}
+                  type="button"
+                  onClick={() => setSelectedChapter(ch.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer border ${
+                    selectedChapter === ch.key
+                      ? "bg-foreground text-background border-foreground"
+                      : "bg-card/80 dark:bg-white/[0.03] border-border dark:border-white/10 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {ch.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 min-w-[220px] lg:w-72">
+              <div className="flex-1 h-2 rounded-full bg-muted dark:bg-white/10 overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${passProgressPercent}%` }}
-                  transition={{ duration: 0.65, ease: "easeOut" }}
+                  transition={{ duration: 0.6, ease: "easeOut" }}
                   className="h-full rounded-full bg-linear-to-r from-emerald-500 via-amber-400 to-orange-500"
                 />
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {PASS_CHAPTERS.map((ch) => (
-                  <button
-                    key={ch.key}
-                    type="button"
-                    onClick={() => setSelectedChapter(ch.key)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                      selectedChapter === ch.key
-                        ? "bg-orange-500 text-white shadow-xs"
-                        : "bg-muted/70 dark:bg-white/[0.04] text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {ch.label}
-                  </button>
-                ))}
-              </div>
-              <span className="text-[11px] text-muted-foreground">
-                Showing {visibleTiers.length} levels
+              <span className="text-xs font-bold tabular-nums text-muted-foreground shrink-0">
+                {userLevel}/50
               </span>
             </div>
           </div>
-        </div>
 
-        {/* Column Track Headers (Desktop) */}
-        <div className="hidden md:grid grid-cols-[1fr_76px_1fr] items-center gap-3">
-          <div className="flex items-center justify-between px-4 py-2 rounded-xl border border-border dark:border-white/10 bg-card/75 dark:bg-[#141417]/80">
-            <div className="flex items-center gap-2">
+          {/* Column Headers (Desktop) */}
+          <div className="hidden md:grid grid-cols-[1fr_68px_1fr] items-center gap-3">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border dark:border-white/10 bg-card/75 dark:bg-[#141417]/80">
               <Gift className="w-4 h-4 text-emerald-500" />
               <span className="text-xs font-bold uppercase tracking-wider text-foreground">
-                Free Track
+                Free
               </span>
             </div>
-            <span className="text-[11px] text-muted-foreground">
-              XP Progression
-            </span>
-          </div>
 
-          <div className="text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-            Level
-          </div>
+            <div className="text-center text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Lvl
+            </div>
 
-          <div className="flex items-center justify-between px-4 py-2 rounded-xl border border-amber-500/30 bg-linear-to-r from-amber-500/10 to-orange-500/10">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10">
               <Crown className="w-4 h-4 text-amber-500" />
               <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">
-                Pass Track
+                Pass
               </span>
             </div>
-            <span className="text-[11px] font-semibold text-amber-600/80 dark:text-amber-300/80">
-              {isPremiumUser ? "PRO Unlocked" : "PRO Pass"}
-            </span>
+          </div>
+
+          {/* Center Y-Axis 1–50 Track */}
+          <div className="relative pb-10">
+            <div
+              aria-hidden="true"
+              className="hidden md:block absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[3px] rounded-full bg-border dark:bg-white/10 overflow-hidden"
+            >
+              <div
+                className="w-full rounded-full bg-linear-to-b from-emerald-500 via-amber-400 to-orange-500 transition-all duration-500"
+                style={{ height: `${passProgressPercent}%` }}
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              {visibleTiers.map((tier: PassLevelTier) => {
+                const basicKey = tier.milestone
+                  ? findRewardMapKey(tier.milestone.basic.title)
+                  : undefined;
+                const premiumKey = tier.milestone
+                  ? findRewardMapKey(tier.milestone.premium.title)
+                  : undefined;
+
+                const basicApiReward = basicKey
+                  ? myRewards.find((r) => r.value === basicKey)
+                  : undefined;
+                const premiumApiReward = premiumKey
+                  ? myRewards.find((r) => r.value === premiumKey)
+                  : undefined;
+
+                const isUnlocked = tier.milestone
+                  ? userLevel >= tier.level &&
+                    userSolved >= tier.milestone.problemsRequired
+                  : userLevel >= tier.level;
+                const isCurrentLevel = userLevel === tier.level;
+
+                return (
+                  <div
+                    key={tier.level}
+                    className="relative grid grid-cols-1 md:grid-cols-[1fr_68px_1fr] gap-2.5 md:gap-3 items-center"
+                  >
+                    {/* Left: Free (blank on skipped levels) */}
+                    {tier.freeLabel && tier.freeTag ? (
+                      <div className="order-2 md:order-1 flex items-center">
+                        <div className="flex-1 min-w-0">
+                          <CompactTierSlot
+                            label={tier.freeLabel}
+                            tag={tier.freeTag}
+                            isPassTrack={false}
+                            isUnlocked={isUnlocked}
+                            isPremiumUser={isPremiumUser}
+                            isAuth={isAuth}
+                            milestoneReward={tier.milestone?.basic}
+                            apiReward={basicApiReward}
+                            problemsRequired={tier.milestone?.problemsRequired}
+                            level={tier.level}
+                            onInspect={
+                              tier.milestone
+                                ? () =>
+                                    setSelectedMilestone({
+                                      reward: tier.milestone!.basic,
+                                      apiReward: basicApiReward,
+                                      isPassTrack: false,
+                                      isUnlocked,
+                                      level: tier.level,
+                                      problemsRequired:
+                                        tier.milestone!.problemsRequired,
+                                    })
+                                : undefined
+                            }
+                          />
+                        </div>
+                        <div
+                          aria-hidden="true"
+                          className={`hidden md:block w-3 h-[2px] shrink-0 ${
+                            isUnlocked
+                              ? "bg-emerald-500/70"
+                              : "bg-border dark:bg-white/10"
+                          }`}
+                        />
+                      </div>
+                    ) : (
+                      <div className="hidden md:block md:order-1" />
+                    )}
+
+                    {/* Center Y-Axis Level Node */}
+                    <div className="order-1 md:order-2 relative z-10 flex md:justify-center items-center gap-2">
+                      <div
+                        className={`flex items-center justify-center font-black border transition-all bg-(--bg-secondary) tabular-nums ${
+                          tier.isMilestone
+                            ? "w-10 h-10 rounded-xl text-xs"
+                            : "w-8 h-8 rounded-full text-[11px]"
+                        } ${
+                          isUnlocked
+                            ? "border-emerald-400 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
+                            : isCurrentLevel
+                              ? "border-orange-500 text-orange-500 ring-3 ring-orange-500/20"
+                              : tier.isMilestone
+                                ? "border-amber-500/40 text-amber-500"
+                                : "border-border dark:border-white/15 text-muted-foreground"
+                        }`}
+                      >
+                        {tier.isMilestone && isUnlocked ? (
+                          <Trophy className="w-4 h-4" />
+                        ) : (
+                          tier.level
+                        )}
+                      </div>
+                      <span className="md:hidden text-xs font-bold text-muted-foreground">
+                        Level {tier.level}
+                      </span>
+                    </div>
+
+                    {/* Right: Pass */}
+                    <div className="order-3 flex items-center">
+                      <div
+                        aria-hidden="true"
+                        className={`hidden md:block w-3 h-[2px] shrink-0 ${
+                          isUnlocked && isPremiumUser
+                            ? "bg-amber-400/80"
+                            : "bg-border dark:bg-white/10"
+                        }`}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <CompactTierSlot
+                          label={tier.passLabel}
+                          tag={tier.passTag}
+                          isPassTrack={true}
+                          isUnlocked={isUnlocked}
+                          isPremiumUser={isPremiumUser}
+                          isAuth={isAuth}
+                          milestoneReward={tier.milestone?.premium}
+                          apiReward={premiumApiReward}
+                          problemsRequired={tier.milestone?.problemsRequired}
+                          level={tier.level}
+                          onInspect={
+                            tier.milestone
+                              ? () =>
+                                  setSelectedMilestone({
+                                    reward: tier.milestone!.premium,
+                                    apiReward: premiumApiReward,
+                                    isPassTrack: true,
+                                    isUnlocked,
+                                    level: tier.level,
+                                    problemsRequired:
+                                      tier.milestone!.problemsRequired,
+                                  })
+                              : undefined
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Compact 1–50 Y-Axis Game Pass Timeline */}
-        <div className="relative pb-10">
-          {/* Continuous Center Y-Axis Spine (Desktop) */}
-          <div
-            aria-hidden="true"
-            className="hidden md:block absolute top-4 bottom-4 left-1/2 -translate-x-1/2 w-[3px] rounded-full bg-border dark:bg-white/10 overflow-hidden"
-          >
-            <div
-              className="w-full rounded-full bg-linear-to-b from-emerald-500 via-amber-400 to-orange-500 transition-all duration-500"
-              style={{ height: `${passProgressPercent}%` }}
-            />
-          </div>
+        {/* Milestone Info & Claim Modal */}
+        <Dialog
+          open={Boolean(selectedMilestone)}
+          onOpenChange={(open) => {
+            if (!open) setSelectedMilestone(null);
+          }}
+        >
+          {selectedMilestone && (
+            <DialogContent className="sm:max-w-md rounded-2xl border border-border bg-card">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  {selectedMilestone.isPassTrack ? (
+                    <Crown className="w-5 h-5 text-amber-500" />
+                  ) : (
+                    <Gift className="w-5 h-5 text-emerald-500" />
+                  )}
+                  {selectedMilestone.reward.title}
+                </DialogTitle>
+                <DialogDescription>
+                  Level {selectedMilestone.level} •{" "}
+                  {selectedMilestone.isPassTrack ? "PRO Pass" : "Free Track"}
+                </DialogDescription>
+              </DialogHeader>
 
-          <div className="space-y-2.5">
-            {visibleTiers.map((tier: PassLevelTier) => {
-              const basicKey = tier.milestone
-                ? findRewardMapKey(tier.milestone.basic.title)
-                : undefined;
-              const premiumKey = tier.milestone
-                ? findRewardMapKey(tier.milestone.premium.title)
-                : undefined;
+              <div className="space-y-3 py-1">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  {selectedMilestone.reward.description}
+                </p>
 
-              const basicApiReward = basicKey
-                ? myRewards.find((r) => r.value === basicKey)
-                : undefined;
-              const premiumApiReward = premiumKey
-                ? myRewards.find((r) => r.value === premiumKey)
-                : undefined;
-
-              const isUnlocked = tier.milestone
-                ? userLevel >= tier.level &&
-                  userSolved >= tier.milestone.problemsRequired
-                : userLevel >= tier.level;
-              const isCurrentLevel = userLevel === tier.level;
-
-              return (
-                <div
-                  key={tier.level}
-                  className="relative grid grid-cols-1 md:grid-cols-[1fr_76px_1fr] gap-2.5 md:gap-3 items-center"
-                >
-                  {/* Left: Free Reward */}
-                  <div className="order-2 md:order-1 flex items-center">
-                    <div className="flex-1 min-w-0">
-                      <CompactTierSlot
-                        label={tier.freeLabel}
-                        tag={tier.freeTag}
-                        isPassTrack={false}
-                        isUnlocked={isUnlocked}
-                        isPremiumUser={isPremiumUser}
-                        isAuth={isAuth}
-                        milestoneReward={tier.milestone?.basic}
-                        apiReward={basicApiReward}
-                        problemsRequired={tier.milestone?.problemsRequired}
-                        level={tier.level}
-                      />
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className={`hidden md:block w-3.5 h-[2px] shrink-0 ${
-                        isUnlocked
-                          ? "bg-emerald-500/70"
-                          : "bg-border dark:bg-white/10"
-                      }`}
-                    />
-                  </div>
-
-                  {/* Center Y-Axis Level Node */}
-                  <div className="order-1 md:order-2 relative z-10 flex md:justify-center items-center gap-2">
-                    <div
-                      className={`flex items-center justify-center font-black border transition-all bg-(--bg-secondary) tabular-nums ${
-                        tier.isMilestone
-                          ? "w-10 h-10 rounded-xl text-xs"
-                          : "w-8 h-8 rounded-full text-[11px]"
-                      } ${
-                        isUnlocked
-                          ? "border-emerald-400 bg-emerald-500 text-white shadow-sm shadow-emerald-500/30"
-                          : isCurrentLevel
-                            ? "border-orange-500 text-orange-500 ring-3 ring-orange-500/20"
-                            : tier.isMilestone
-                              ? "border-amber-500/40 text-amber-500"
-                              : "border-border dark:border-white/15 text-muted-foreground"
-                      }`}
-                    >
-                      {tier.isMilestone && isUnlocked ? (
-                        <Trophy className="w-4 h-4" />
-                      ) : (
-                        tier.level
-                      )}
-                    </div>
-                    <span className="md:hidden text-xs font-bold text-muted-foreground">
-                      Level {tier.level}
-                      {tier.isMilestone ? " • Milestone" : ""}
+                <div className="rounded-xl bg-muted/50 dark:bg-white/[0.04] border border-border dark:border-white/10 p-3 space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Required Level</span>
+                    <span className="font-bold text-foreground">
+                      Level {selectedMilestone.level}
                     </span>
                   </div>
-
-                  {/* Right: Pass Reward */}
-                  <div className="order-3 flex items-center">
-                    <div
-                      aria-hidden="true"
-                      className={`hidden md:block w-3.5 h-[2px] shrink-0 ${
-                        isUnlocked && isPremiumUser
-                          ? "bg-amber-400/80"
-                          : "bg-border dark:bg-white/10"
-                      }`}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <CompactTierSlot
-                        label={tier.passLabel}
-                        tag={tier.passTag}
-                        isPassTrack={true}
-                        isUnlocked={isUnlocked}
-                        isPremiumUser={isPremiumUser}
-                        isAuth={isAuth}
-                        milestoneReward={tier.milestone?.premium}
-                        apiReward={premiumApiReward}
-                        problemsRequired={tier.milestone?.problemsRequired}
-                        level={tier.level}
-                      />
-                    </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Problems Solved
+                    </span>
+                    <span className="font-bold text-foreground">
+                      {selectedMilestone.problemsRequired} problems
+                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedMilestone(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-border text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Close
+                </button>
+
+                {selectedMilestone.isPassTrack && !isPremiumUser ? (
+                  <Link
+                    to="/pricing"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-linear-to-r from-amber-500 to-orange-500 text-white"
+                  >
+                    Unlock PRO Pass
+                  </Link>
+                ) : selectedMilestone.apiReward &&
+                  (selectedMilestone.apiReward.eligible ||
+                    selectedMilestone.isUnlocked) &&
+                  !selectedMilestone.apiReward.claimed ? (
+                  <button
+                    type="button"
+                    disabled={isClaimPending}
+                    onClick={() => {
+                      claimReward(selectedMilestone.apiReward!.id);
+                      setSelectedMilestone(null);
+                    }}
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white hover:bg-emerald-600 cursor-pointer disabled:opacity-60"
+                  >
+                    Claim Reward
+                  </button>
+                ) : null}
+              </DialogFooter>
+            </DialogContent>
+          )}
+        </Dialog>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }

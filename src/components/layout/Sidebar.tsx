@@ -5,7 +5,6 @@ import {
   Code2,
   Crown,
   FileText,
-  Gamepad2,
   Home,
   Info,
   Layers,
@@ -51,17 +50,17 @@ const NAV_SECTIONS: NavSection[] = [
       },
     ],
   },
-  {
-    title: "Mini Games",
-    items: [
-      {
-        label: "Arcade Hub",
-        to: "/games",
-        icon: Gamepad2,
-        matchPrefix: ["/games"],
-      },
-    ],
-  },
+  // {
+  //   title: "Mini Games",
+  //   items: [
+  //     {
+  //       label: "Arcade Hub",
+  //       to: "/games",
+  //       icon: Gamepad2,
+  //       matchPrefix: ["/games"],
+  //     },
+  //   ],
+  // },
   {
     title: "Rewards",
     items: [

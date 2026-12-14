@@ -4,8 +4,8 @@ export interface PassLevelTier {
   level: number;
   isMilestone: boolean;
   milestone?: MilestoneReward;
-  freeLabel: string;
-  freeTag: string;
+  freeLabel: string | null;
+  freeTag: string | null;
   passLabel: string;
   passTag: string;
 }
@@ -38,6 +38,8 @@ const MILESTONE_BY_LEVEL = new Map<number, MilestoneReward>(
   MILESTONE_REWARDS.map((m, idx) => [(idx + 1) * 10, m]),
 );
 
+let freeRewardCursor = 0;
+
 export const BYTE_PASS_TIERS: PassLevelTier[] = Array.from(
   { length: 50 },
   (_, index) => {
@@ -56,14 +58,18 @@ export const BYTE_PASS_TIERS: PassLevelTier[] = Array.from(
       };
     }
 
-    const freeItem = FREE_CYCLE[index % FREE_CYCLE.length];
+    // Free track skips some levels (blank) just like a real game pass
+    const hasFreeReward = level === 1 || level % 3 === 0 || level % 5 === 0;
+    const freeItem = hasFreeReward
+      ? FREE_CYCLE[freeRewardCursor++ % FREE_CYCLE.length]
+      : null;
     const passItem = PASS_CYCLE[index % PASS_CYCLE.length];
 
     return {
       level,
       isMilestone: false,
-      freeLabel: freeItem.label,
-      freeTag: freeItem.tag,
+      freeLabel: freeItem ? freeItem.label : null,
+      freeTag: freeItem ? freeItem.tag : null,
       passLabel: passItem.label,
       passTag: passItem.tag,
     };
