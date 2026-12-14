@@ -37,7 +37,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-type CollectibleCategory = "ALL" | "AVATAR" | "BADGE" | "FRAME";
+type CollectibleCategory = "ALL" | "BADGE" | "TITLE" | "AVATAR";
 type CollectibleStatus = "ALL" | "UNLOCKED" | "EQUIPPED";
 
 interface CollectibleItem {
@@ -58,25 +58,50 @@ function findRewardKey(title: string): string {
 
 function inferCategory(key: string): Exclude<CollectibleCategory, "ALL"> {
   if (key.includes("border-frame") || key.endsWith("-frame")) {
-    if (key.includes("leaderboard")) return "FRAME";
     return "AVATAR";
   }
-  return "BADGE";
+  if (
+    key.startsWith("streak-") ||
+    key === "daily-ace" ||
+    key === "algorithm-knight" ||
+    key === "byte-guardian" ||
+    key === "first-try-ace" ||
+    key === "binary-titan"
+  ) {
+    return "BADGE";
+  }
+  return "TITLE";
 }
 
 const EXTRA_COLLECTIBLES: CollectibleItem[] = [
   {
+    key: "streak-50",
+    reward: REWARD_MAP["streak-50"],
+    category: "BADGE",
+    isPro: false,
+    requiredLevel: 4,
+    problemsRequired: 5,
+  },
+  {
     key: "bug-slayer",
     reward: REWARD_MAP["bug-slayer"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: false,
     requiredLevel: 5,
     problemsRequired: 5,
   },
   {
+    key: "daily-ace",
+    reward: REWARD_MAP["daily-ace"],
+    category: "BADGE",
+    isPro: false,
+    requiredLevel: 8,
+    problemsRequired: 10,
+  },
+  {
     key: "night-owl",
     reward: REWARD_MAP["night-owl"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: false,
     requiredLevel: 12,
     problemsRequired: 15,
@@ -90,9 +115,25 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
     problemsRequired: 20,
   },
   {
+    key: "streak-100",
+    reward: REWARD_MAP["streak-100"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 18,
+    problemsRequired: 25,
+  },
+  {
+    key: "first-try-ace",
+    reward: REWARD_MAP["first-try-ace"],
+    category: "BADGE",
+    isPro: false,
+    requiredLevel: 22,
+    problemsRequired: 30,
+  },
+  {
     key: "code-architect",
     reward: REWARD_MAP["code-architect"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: true,
     requiredLevel: 25,
     problemsRequired: 35,
@@ -100,10 +141,18 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
   {
     key: "speed-demon",
     reward: REWARD_MAP["speed-demon"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: true,
     requiredLevel: 28,
     problemsRequired: 40,
+  },
+  {
+    key: "binary-titan",
+    reward: REWARD_MAP["binary-titan"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 32,
+    problemsRequired: 50,
   },
   {
     key: "solar-flare-frame",
@@ -116,7 +165,7 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
   {
     key: "streak-legend",
     reward: REWARD_MAP["streak-legend"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: true,
     requiredLevel: 42,
     problemsRequired: 90,
@@ -130,9 +179,17 @@ const EXTRA_COLLECTIBLES: CollectibleItem[] = [
     problemsRequired: 100,
   },
   {
+    key: "streak-365",
+    reward: REWARD_MAP["streak-365"],
+    category: "BADGE",
+    isPro: true,
+    requiredLevel: 48,
+    problemsRequired: 110,
+  },
+  {
     key: "grandmaster-title",
     reward: REWARD_MAP["grandmaster-title"],
-    category: "BADGE",
+    category: "TITLE",
     isPro: true,
     requiredLevel: 50,
     problemsRequired: 120,
@@ -175,9 +232,9 @@ const COLLECTIBLES: CollectibleItem[] = [
 
 const CATEGORY_TABS: { key: CollectibleCategory; label: string }[] = [
   { key: "ALL", label: "All" },
+  { key: "BADGE", label: "Badges" },
+  { key: "TITLE", label: "Titles" },
   { key: "AVATAR", label: "Avatar Frames" },
-  { key: "BADGE", label: "Badges & Titles" },
-  { key: "FRAME", label: "Card Frames" },
 ];
 
 export default function RewardsPage() {
@@ -271,7 +328,7 @@ export default function RewardsPage() {
                   </Tooltip>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Collectible avatars, badges, and frames
+                  Collectible badges, titles, and avatar frames
                 </p>
               </div>
             </div>

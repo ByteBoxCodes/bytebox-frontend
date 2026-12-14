@@ -1,5 +1,5 @@
 import React from "react";
-import { Layers, RefreshCw } from "lucide-react";
+import { Layers } from "lucide-react";
 import HexBadge from "./HexBadge";
 
 export const EliteBadgeIcon: React.FC<{ className?: string }> = ({
@@ -10,18 +10,6 @@ export const EliteBadgeIcon: React.FC<{ className?: string }> = ({
     icon={Layers}
     theme="gold"
     animated={true}
-    className={className}
-  />
-);
-
-export const PremiumRenewalIcon: React.FC<{ className?: string }> = ({
-  className,
-}) => (
-  <HexBadge
-    label="1 Month PRO"
-    icon={RefreshCw}
-    theme="amber"
-    animated={false}
     className={className}
   />
 );

@@ -1,21 +1,14 @@
 import React from "react";
-import { type LucideIcon } from "lucide-react";
+import { Crown, type LucideIcon } from "lucide-react";
 import {
   RisingCoderIcon,
   RisingCoderProIcon,
 } from "@/features/rewards/components/RisingCoderBadge";
 import {
-  LeaderboardFrameIcon,
-  LeaderboardFrameProIcon,
-} from "@/features/rewards/components/AnimatedBadge";
-import {
   AvatarFrameIcon,
   AvatarFrameProIcon,
 } from "@/features/rewards/components/AvatarFrame";
-import {
-  EliteBadgeIcon,
-  PremiumRenewalIcon,
-} from "@/features/rewards/components/EliteBadge";
+import { EliteBadgeIcon } from "@/features/rewards/components/EliteBadge";
 import {
   BugSlayerIcon,
   CodeArchitectIcon,
@@ -27,6 +20,16 @@ import {
   SpeedDemonIcon,
   StreakLegendIcon,
 } from "@/features/rewards/components/ExtraCollectibles";
+import {
+  BinaryTitanIcon,
+  DailyAceBadgeIcon,
+  FirstTryAceIcon,
+  GuardianCrestIcon,
+  KnightCrestIcon,
+  Streak100BadgeIcon,
+  Streak365BadgeIcon,
+  Streak50BadgeIcon,
+} from "@/features/rewards/components/LeetCodeStyleBadges";
 
 // Custom XP Icon Component
 const XpIcon: React.FC<
@@ -149,21 +152,21 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     xpRequired: 2500,
     problemsRequired: 80,
     basic: {
-      title: "Leaderboard Style Frame",
+      title: "Algorithm Knight",
       description:
-        "A custom frame to make your row stand out on the leaderboard",
-      icon: LeaderboardFrameIcon,
-      color: "text-indigo-500",
-      bg: "bg-indigo-500/10",
-      border: "border-indigo-500/30",
+        "Sculpted silver-blue shield crest awarded to disciplined algorithm solvers",
+      icon: KnightCrestIcon,
+      color: "text-blue-400",
+      bg: "bg-blue-500/10",
+      border: "border-blue-500/30",
       type: "title",
     },
     premium: {
-      title: "Animated Leaderboard Frame",
+      title: "Byte Guardian Crest",
       description:
-        "A premium animated frame with rainbow border effects on the leaderboard",
-      icon: LeaderboardFrameProIcon,
-      color: "text-rose-500",
+        "Animated crimson-gold guardian shield with rotating bevel edge",
+      icon: GuardianCrestIcon,
+      color: "text-rose-400",
       bg: "bg-rose-500/10",
       border: "border-rose-500/30",
       type: "title",
@@ -186,12 +189,12 @@ export const MILESTONE_REWARDS: MilestoneReward[] = [
     premium: {
       title: "Free 1 Month Subscription",
       description:
-        "Earn a free 1 month renewal of your PRO subscription as the ultimate reward",
-      icon: PremiumRenewalIcon,
+        "Earn a free 1 month renewal of your PRO subscription as the ultimate pass reward",
+      icon: Crown,
       color: "text-amber-400",
       bg: "bg-amber-500/10",
       border: "border-amber-400/40",
-      type: "title",
+      type: "icon",
     },
   },
 ];
@@ -203,10 +206,70 @@ export const REWARD_MAP: Record<string, Reward> = {
   "animated-rising-coder": MILESTONE_REWARDS[1].premium,
   "border-frame-1": MILESTONE_REWARDS[2].basic,
   "animated-border-frame": MILESTONE_REWARDS[2].premium,
-  "leaderboard-frame-basic": MILESTONE_REWARDS[3].basic,
-  "animated-leaderboard-frame": MILESTONE_REWARDS[3].premium,
+  "algorithm-knight": MILESTONE_REWARDS[3].basic,
+  "byte-guardian": MILESTONE_REWARDS[3].premium,
   "bytebox-elite": MILESTONE_REWARDS[4].basic,
   "free-1-month": MILESTONE_REWARDS[4].premium,
+  "streak-50": {
+    title: "50 Days Streak Badge",
+    description:
+      "Geometric emerald hexagon medallion for staying consistent across 50 coding days.",
+    icon: Streak50BadgeIcon,
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    type: "title",
+  },
+  "daily-ace": {
+    title: "Daily Ace Medallion",
+    description:
+      "Violet faceted challenge crest earned by conquering daily algorithmic drills.",
+    icon: DailyAceBadgeIcon,
+    color: "text-violet-400",
+    bg: "bg-violet-500/10",
+    border: "border-violet-500/30",
+    type: "title",
+  },
+  "streak-100": {
+    title: "100 Days Milestone Badge",
+    description:
+      "Animated sapphire-cyan shield commemorating 100 days of problem-solving grit.",
+    icon: Streak100BadgeIcon,
+    color: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    border: "border-cyan-500/30",
+    type: "title",
+  },
+  "first-try-ace": {
+    title: "First-Try Ace Crest",
+    description:
+      "Diamond-cut terminal badge for submitting clean accepted solutions on the first run.",
+    icon: FirstTryAceIcon,
+    color: "text-teal-400",
+    bg: "bg-teal-500/10",
+    border: "border-teal-500/30",
+    type: "title",
+  },
+  "binary-titan": {
+    title: "Binary Titan Crest",
+    description:
+      "Animated molten-orange hexagon badge forged for systems & graph masters.",
+    icon: BinaryTitanIcon,
+    color: "text-orange-400",
+    bg: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    type: "title",
+  },
+  "streak-365": {
+    title: "365 Days Annual Legend",
+    description:
+      "Flagship gold annual shield with a rotating specular rim for full-year dedication.",
+    icon: Streak365BadgeIcon,
+    color: "text-yellow-300",
+    bg: "bg-yellow-500/10",
+    border: "border-yellow-400/35",
+    type: "title",
+  },
   "bug-slayer": {
     title: "Bug Slayer",
     description:
