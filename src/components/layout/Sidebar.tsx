@@ -190,18 +190,16 @@ export default function Sidebar({
         <Link
           to="/"
           onClick={isMobile ? onCloseMobile : undefined}
-          className="flex items-center gap-2 rounded-lg outline-none py-1 group"
+          className="flex items-center gap-1 rounded outline-none py-1 relative z-10 group"
           title="ByteBox Codes"
         >
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500/15 border border-orange-500/25 text-orange-500 shrink-0 transition-transform group-hover:scale-105">
-            <Layers className="w-4 h-4" />
-          </div>
+          <Layers className="w-5 h-5 md:size-6 mb-0.5 text-(--text-primary) dark:text-white shrink-0 transition-transform group-hover:scale-105" />
           {!collapsed && (
-            <div className="flex flex-col items-start justify-center leading-none">
-              <span className="text-base font-bold tracking-tight text-(--text-primary) dark:text-white">
+            <div className="flex flex-col items-end justify-center">
+              <span className="text-base font-bold tracking-tight text-(--text-primary) dark:text-white leading-none">
                 ByteBox
               </span>
-              <span className="text-[9px] text-(--text-tertiary) font-mono tracking-widest mt-0.5">
+              <span className="text-[8px] text-(--text-tertiary) font-mono tracking-widest leading-none mt-0.5">
                 &lt;codes/&gt;
               </span>
             </div>
