@@ -21,7 +21,7 @@ const testimonials = [
     name: "Marcus",
     role: "Backend Developer",
     content:
-      "Arcade Hub mini-games like Big-O Blitz and Bug Hunter are awesome 60-second warmups before diving into harder problems.",
+      "The isolated multi-language judge gives instant per-test-case feedback, and Streak Restores saved my 30-day streak during exam week.",
     avatar: "https://i.pravatar.cc/150?img=12",
   },
   {
