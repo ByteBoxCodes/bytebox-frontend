@@ -11,18 +11,6 @@ import {
   Ticket,
   Zap,
 } from "lucide-react";
-import {
-  CodeArchitectIcon,
-  EmeraldMatrixAvatarFrame,
-  GrandmasterIcon,
-  SolarFlareAvatarFrame,
-  SpeedDemonIcon,
-} from "@/features/rewards/components/ExtraCollectibles";
-import {
-  FirstTryAceIcon,
-  KnightCrestIcon,
-  Streak30BadgeIcon,
-} from "@/features/rewards/components/LeetCodeStyleBadges";
 
 const passPreviewRows = [
   {
@@ -54,7 +42,7 @@ const passPreviewRows = [
 export default function RewardsPreview() {
   return (
     <section
-      className="py-20 sm:py-24 relative overflow-hidden w-full border-t border-(--border-primary)"
+      className="py-16 sm:py-20 relative overflow-hidden w-full border-t border-(--border-primary)"
       style={{ background: "var(--bg-secondary)" }}
     >
       {/* Dot grid */}
@@ -69,26 +57,26 @@ export default function RewardsPreview() {
       />
 
       {/* Ambient glow */}
-      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[420px] h-[420px] rounded-full blur-[120px] opacity-15 pointer-events-none bg-orange-500" />
+      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[380px] h-[380px] rounded-full blur-[120px] opacity-12 pointer-events-none bg-orange-500" />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10 space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          {/* Left: Dual-Track Byte Pass Preview */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left: Compact Dual-Track Byte Pass Preview */}
           <motion.div
-            initial={{ opacity: 0, x: -24 }}
+            initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.55 }}
-            className="lg:col-span-6 rounded-2xl border border-(--border-primary) bg-(--bg-primary) p-5 sm:p-6 shadow-sm space-y-4"
+            transition={{ duration: 0.5 }}
+            className="lg:col-span-6 rounded-2xl border border-(--border-primary) bg-(--bg-primary) p-5 shadow-sm space-y-3.5"
           >
-            {/* Mini Header */}
+            {/* Card Header */}
             <div className="flex items-center justify-between pb-3 border-b border-(--border-primary)">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500">
                   <Ticket className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-(--text-primary)">
+                  <div className="text-sm font-bold text-(--text-primary) leading-tight">
                     Byte Pass • Season 1
                   </div>
                   <div className="text-[11px] text-(--text-tertiary)">
@@ -102,7 +90,7 @@ export default function RewardsPreview() {
               </span>
             </div>
 
-            {/* Track Column Labels */}
+            {/* Track Labels */}
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[10px] font-bold uppercase tracking-wider px-1">
               <span className="text-(--text-tertiary) text-right pr-2">
                 Free Track
@@ -113,26 +101,30 @@ export default function RewardsPreview() {
               </span>
             </div>
 
-            {/* Dual-Track Rows */}
-            <div className="space-y-2.5">
+            {/* Dual-Track Rows with Center Spine */}
+            <div className="relative space-y-2">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-4 bottom-4 w-px -translate-x-1/2 bg-(--border-primary)"
+              />
               {passPreviewRows.map((row, idx) => (
                 <motion.div
                   key={row.level}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: 0.08 * idx, duration: 0.4 }}
-                  className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5"
+                  transition={{ delay: 0.07 * idx, duration: 0.35 }}
+                  className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2.5"
                 >
                   {/* Free Cell */}
                   <div
-                    className={`px-3 py-2.5 rounded-xl border text-right ${
+                    className={`px-3 py-2 rounded-xl border text-right ${
                       row.status === "unlocked"
                         ? "border-emerald-500/30 bg-emerald-500/[0.06]"
                         : "border-(--border-primary) bg-(--bg-secondary)/70"
                     }`}
                   >
-                    <div className="text-[11px] sm:text-xs font-bold text-(--text-primary) truncate">
+                    <div className="text-xs font-bold text-(--text-primary) truncate">
                       {row.free}
                     </div>
                     <div className="text-[10px] text-emerald-500 font-semibold">
@@ -146,12 +138,12 @@ export default function RewardsPreview() {
 
                   {/* Center Level Node */}
                   <div
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-black tabular-nums shrink-0 ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center text-[11px] font-black tabular-nums shrink-0 ${
                       row.status === "unlocked"
                         ? "border-emerald-500 bg-emerald-500 text-white"
                         : row.status === "active"
-                          ? "border-orange-500 bg-orange-500 text-white shadow-md shadow-orange-500/25"
-                          : "border-(--border-primary) bg-(--bg-secondary) text-(--text-tertiary)"
+                          ? "border-orange-500 bg-orange-500 text-white shadow-sm shadow-orange-500/25"
+                          : "border-(--border-primary) bg-(--bg-primary) text-(--text-tertiary)"
                     }`}
                   >
                     {row.level}
@@ -159,14 +151,14 @@ export default function RewardsPreview() {
 
                   {/* PRO Cell */}
                   <div
-                    className={`px-3 py-2.5 rounded-xl border ${
+                    className={`px-3 py-2 rounded-xl border ${
                       row.status === "locked"
                         ? "border-(--border-primary) bg-(--bg-secondary)/50 opacity-75"
                         : "border-amber-500/35 bg-amber-500/[0.07]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-[11px] sm:text-xs font-bold text-(--text-primary) truncate">
+                      <span className="text-xs font-bold text-(--text-primary) truncate">
                         {row.pro}
                       </span>
                       {row.status === "locked" ? (
@@ -184,79 +176,50 @@ export default function RewardsPreview() {
             </div>
           </motion.div>
 
-          {/* Right: Copy + Live Collectible Showcase */}
+          {/* Right: Clean Typography & Highlights */}
           <motion.div
-            initial={{ opacity: 0, x: 24 }}
+            initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.55 }}
+            transition={{ duration: 0.5 }}
             className="lg:col-span-6 space-y-5"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-orange-500/25 bg-orange-500/10 text-orange-600 dark:text-orange-400 text-xs font-bold uppercase tracking-wider">
               <Award className="w-3.5 h-3.5" />
-              Byte Pass &amp; Collectibles
+              Progression &amp; Byte Pass
             </div>
 
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-(--text-primary)">
-              Level 1 to 50 rewards,{" "}
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-(--text-primary) leading-[1.12]">
+              Earn XP and unlock{" "}
               <span className="bg-clip-text text-transparent bg-linear-to-r from-amber-500 to-orange-500">
-                collect &amp; equip
+                rewards
               </span>
             </h2>
 
-            <p className="text-sm sm:text-base text-(--text-tertiary) leading-relaxed">
-              Every solved problem earns XP and Byte Coins. Climb all 50 Byte
-              Pass levels to claim XP drops, Byte Coins, Streak Restores, and
-              rare animated badges, profile titles, and avatar frames.
+            <p className="text-sm sm:text-base text-(--text-tertiary) leading-relaxed max-w-lg">
+              Every problem you solve earns XP and Byte Coins. Advance through
+              50 Byte Pass tiers to claim Streak Restores, animated titles,
+              badges, and custom avatar frames.
             </p>
 
-            {/* Quick Feature Pills */}
-            <div className="flex flex-wrap gap-2.5 text-xs font-semibold text-(--text-secondary)">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-(--border-primary) bg-(--bg-primary)">
-                <Zap className="w-3.5 h-3.5 text-orange-500" />
-                50 Pass Levels
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-(--border-primary) bg-(--bg-primary)">
-                <Coins className="w-3.5 h-3.5 text-amber-500" />
-                Byte Coins &amp; XP Drops
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-(--border-primary) bg-(--bg-primary)">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                Animated Titles &amp; Frames
-              </span>
-            </div>
-
-            {/* Live Rendered Collectible Showcase Strip */}
-            <div className="rounded-2xl border border-(--border-primary) bg-(--bg-primary) p-4 space-y-3">
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-(--text-tertiary)">
-                <span>Unlockable Badges, Titles &amp; Frames</span>
-                <span>Equip Anytime</span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <CodeArchitectIcon />
-                  <SpeedDemonIcon />
-                  <GrandmasterIcon />
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="scale-75 origin-center -my-3">
-                    <FirstTryAceIcon />
-                  </div>
-                  <div className="scale-75 origin-center -my-3">
-                    <KnightCrestIcon />
-                  </div>
-                  <div className="scale-75 origin-center -my-3">
-                    <Streak30BadgeIcon />
-                  </div>
-                  <div className="scale-75 origin-center -my-2">
-                    <SolarFlareAvatarFrame />
-                  </div>
-                  <div className="scale-75 origin-center -my-2">
-                    <EmeraldMatrixAvatarFrame />
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-(--text-secondary)">
+              <li className="flex items-center gap-2.5">
+                <Zap className="w-4 h-4 text-orange-500 shrink-0" />
+                <span>50 levels across Free and PRO Byte Pass tracks</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Coins className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>
+                  Byte Coins, XP drops, and Streak Restores at every milestone
+                </span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>
+                  Collect and equip rare badges, titles, and avatar frames
+                </span>
+              </li>
+            </ul>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
