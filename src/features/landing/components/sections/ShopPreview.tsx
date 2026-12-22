@@ -21,6 +21,7 @@ const shopCards = [
     cost: 280,
     tag: "Badge",
     Preview: BinaryTitanIcon,
+    scaleClass: "scale-[0.75]",
   },
   {
     id: "royal-gold-frame",
@@ -29,6 +30,7 @@ const shopCards = [
     cost: 620,
     tag: "Frame",
     Preview: RoyalGoldAvatarFrame,
+    scaleClass: "scale-[0.92]",
   },
   {
     id: "streak-restore",
@@ -37,13 +39,14 @@ const shopCards = [
     cost: 70,
     tag: "Perk",
     Preview: StreakRestoreIcon,
+    scaleClass: "scale-[0.82]",
   },
 ];
 
 export default function ShopPreview() {
   return (
     <section
-      className="py-20 sm:py-24 relative overflow-hidden w-full border-t border-(--border-primary)"
+      className="py-16 sm:py-20 relative overflow-hidden w-full border-t border-(--border-primary)"
       style={{ background: "var(--bg-secondary)" }}
     >
       {/* Dot grid */}
@@ -58,23 +61,23 @@ export default function ShopPreview() {
       />
 
       {/* Ambient amber glow */}
-      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-amber-500/10 blur-[120px] pointer-events-none" />
+      <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[380px] h-[380px] rounded-full bg-amber-500/10 blur-[120px] pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Header Row */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.5 }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10"
         >
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold uppercase tracking-wider mb-3">
               <ShoppingBag className="w-3.5 h-3.5" />
               ByteBox Shop
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-(--text-primary)">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-(--text-primary) leading-[1.12]">
               Turn Byte Coins into{" "}
               <span className="bg-clip-text text-transparent bg-linear-to-r from-amber-500 to-orange-500">
                 real rewards
@@ -92,7 +95,7 @@ export default function ShopPreview() {
 
           <Link
             to="/shop"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-(--bg-primary) border border-(--border-primary) text-(--text-primary) text-xs sm:text-sm font-bold hover:border-amber-500/50 transition-colors shrink-0 w-max"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-(--bg-primary) border border-(--border-primary) text-(--text-primary) text-xs sm:text-sm font-bold hover:border-amber-500/50 transition-colors shrink-0 w-max"
           >
             <Coins className="w-4 h-4 text-amber-500" />
             Visit Shop
@@ -100,18 +103,18 @@ export default function ShopPreview() {
           </Link>
         </motion.div>
 
-        {/* Shop Showcase Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Compact Shop Showcase Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Featured Card: ₹99 Google Play Redeem Code */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: 0.5 }}
-            whileHover={{ y: -4 }}
+            transition={{ duration: 0.45 }}
+            whileHover={{ y: -3 }}
             className="lg:col-span-5 rounded-2xl border border-amber-500/35 bg-(--bg-primary) overflow-hidden shadow-md shadow-amber-500/5 flex flex-col justify-between group"
           >
-            <div className="relative h-52 sm:h-56 overflow-hidden bg-zinc-950">
+            <div className="relative h-44 sm:h-48 overflow-hidden bg-zinc-950">
               <img
                 src={googlePlayCardImg}
                 alt="Google Play Redeem Code ₹99"
@@ -127,7 +130,7 @@ export default function ShopPreview() {
                   <div className="text-[11px] font-semibold text-white/80">
                     Google Play e-Voucher
                   </div>
-                  <div className="text-xl font-black tracking-tight">
+                  <div className="text-lg sm:text-xl font-black tracking-tight">
                     ₹99 Redeem Code
                   </div>
                 </div>
@@ -138,15 +141,16 @@ export default function ShopPreview() {
               </div>
             </div>
 
-            <div className="p-5 flex items-center justify-between gap-4">
-              <div className="space-y-1">
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-(--text-primary)">
-                  <Ticket className="w-3.5 h-3.5 text-orange-500" />
-                  Redeem straight from your Byte Coins
+                  <Ticket className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span className="truncate">
+                    Redeem straight from Byte Coins
+                  </span>
                 </div>
-                <p className="text-xs text-(--text-tertiary)">
-                  Delivered directly to your Redemption History with instant
-                  one-click code copy.
+                <p className="text-[11px] text-(--text-tertiary) line-clamp-2">
+                  Delivered to your Redemption History with one-click code copy.
                 </p>
               </div>
               <Link
@@ -159,18 +163,18 @@ export default function ShopPreview() {
           </motion.div>
 
           {/* Other Shop Items */}
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             {shopCards.map((item, idx) => {
               const Preview = item.Preview;
               return (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: "-60px" }}
-                  transition={{ delay: 0.08 * idx, duration: 0.45 }}
-                  whileHover={{ y: -4 }}
-                  className="rounded-2xl border border-(--border-primary) bg-(--bg-primary) p-5 flex flex-col justify-between gap-4 shadow-sm hover:border-orange-500/35 transition-colors"
+                  transition={{ delay: 0.07 * idx, duration: 0.4 }}
+                  whileHover={{ y: -3 }}
+                  className="rounded-2xl border border-(--border-primary) bg-(--bg-primary) p-4 flex flex-col justify-between gap-3 shadow-sm hover:border-orange-500/35 transition-colors"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-(--bg-secondary) border border-(--border-primary) text-(--text-secondary)">
@@ -179,12 +183,16 @@ export default function ShopPreview() {
                     <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
                   </div>
 
-                  <div className="h-28 rounded-xl bg-(--bg-secondary) border border-(--border-primary) flex items-center justify-center">
-                    <Preview className="w-16 h-16" />
+                  <div className="h-24 rounded-xl bg-(--bg-secondary) border border-(--border-primary) flex items-center justify-center overflow-hidden">
+                    <div
+                      className={`flex items-center justify-center ${item.scaleClass}`}
+                    >
+                      <Preview />
+                    </div>
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-(--text-primary)">
+                    <h3 className="text-sm font-bold text-(--text-primary) leading-tight">
                       {item.title}
                     </h3>
                     <p className="text-[11px] text-(--text-tertiary) mt-0.5">
@@ -192,7 +200,7 @@ export default function ShopPreview() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-(--border-primary) flex items-center justify-between">
+                  <div className="pt-2.5 border-t border-(--border-primary) flex items-center justify-between">
                     <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-500 tabular-nums">
                       <Coins className="w-3.5 h-3.5" />
                       {item.cost} BC
