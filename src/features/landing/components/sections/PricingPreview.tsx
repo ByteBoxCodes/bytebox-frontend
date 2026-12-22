@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Check, X, Trophy, Rocket, Sparkles, Gift, Shield } from "lucide-react";
+import { BadgeCheck, Check, X, Crown, Rocket, Sparkles, Gift } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 
@@ -38,18 +38,18 @@ const plans: Plan[] = [
   },
   {
     name: "PRO",
-    price: "₹49",
-    period: "/month",
-    icon: <Trophy className="w-5 h-5 text-amber-500" />,
+    price: "₹99",
+    period: "/ lifetime",
+    icon: <Crown className="w-5 h-5 text-orange-500" />,
     features: [
-      { text: <><strong className="text-(--text-primary)">Extra 10 XP</strong> on every question solved</>, included: true, customIcon: <Rocket className="w-3.5 h-3.5 text-amber-500" /> },
-      { text: <>Exclusive <strong className="text-(--text-primary)">animated titles & frames</strong></>, included: true, customIcon: <Sparkles className="w-3.5 h-3.5 text-amber-500" /> },
-      { text: <>Unlock all <strong className="text-(--text-primary)">Premium Rewards</strong> in milestones</>, included: true, customIcon: <Gift className="w-3.5 h-3.5 text-amber-500" /> },
-      { text: <>Glowing <strong className="text-(--text-primary)">PRO profile badge</strong></>, included: true, customIcon: <Shield className="w-3.5 h-3.5 text-amber-500" /> },
+      { text: <><strong className="text-(--text-primary)">Extra 10 XP</strong> on every question solved</>, included: true, customIcon: <Rocket className="w-3.5 h-3.5 text-orange-500" /> },
+      { text: <><strong className="text-(--text-primary)">Verified badge</strong> next to your name</>, included: true, customIcon: <BadgeCheck className="w-3.5 h-3.5 text-orange-50 fill-orange-500" /> },
+      { text: <>Exclusive <strong className="text-(--text-primary)">animated titles & frames</strong></>, included: true, customIcon: <Sparkles className="w-3.5 h-3.5 text-orange-500" /> },
+      { text: <>Unlock all <strong className="text-(--text-primary)">Byte Pass PRO</strong> rewards</>, included: true, customIcon: <Gift className="w-3.5 h-3.5 text-orange-500" /> },
       { text: <span className="text-(--text-tertiary)">Plus everything in Basic</span>, included: true, customIcon: <Check className="w-4 h-4 text-emerald-500" />, separator: true }
     ],
     isPopular: true,
-    buttonText: "Upgrade to Premium"
+    buttonText: "Get Lifetime PRO — ₹99"
   }
 ];
 
@@ -108,7 +108,7 @@ export default function PricingPreview() {
 
               {plan.isPopular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-400 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-lg shadow-orange-500/30 animate-pulse">
-                  Most Popular
+                  Lifetime Access
                 </div>
               )}
               
@@ -154,7 +154,7 @@ export default function PricingPreview() {
                 </Link>
                 {plan.isPopular && (
                   <p className="text-center text-[11px] font-medium text-(--text-tertiary)">
-                    Billed monthly. Cancel anytime.
+                    One-time payment. No recurring charges.
                   </p>
                 )}
               </div>
