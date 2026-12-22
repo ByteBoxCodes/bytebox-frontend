@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  BadgeCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -130,22 +131,24 @@ function PodiumColumn({
               </AvatarFallback>
             </Avatar>
           )}
-
-          {isUserPremium(user) && (
-            <span className="absolute -bottom-1 -right-1 z-20 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-linear-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-orange-500/30 leading-none">
-              PRO
-            </span>
-          )}
         </Link>
       </div>
 
-      {/* Name + Score */}
-      <Link
-        to={`/profile/${user.username}`}
-        className="max-w-[96px] sm:max-w-[136px] truncate text-xs sm:text-sm font-semibold text-foreground hover:underline text-center mb-1.5"
-      >
-        {user.name}
-      </Link>
+      {/* Name + Verified Badge + Score */}
+      <div className="flex items-center justify-center gap-1 max-w-[120px] sm:max-w-[160px] mb-1.5">
+        <Link
+          to={`/profile/${user.username}`}
+          className="truncate text-xs sm:text-sm font-semibold text-foreground hover:underline text-center"
+        >
+          {user.name}
+        </Link>
+        {isUserPremium(user) && (
+          <BadgeCheck
+            aria-label="PRO Verified"
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-orange-50 fill-orange-500"
+          />
+        )}
+      </div>
 
       <div className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground mb-3 tabular-nums">
         {sortMode === "solved" ? (
@@ -421,7 +424,7 @@ export default function LeaderboardPage() {
                             <div className="flex items-center gap-3.5 min-w-0">
                               <Link
                                 to={`/profile/${user.username}`}
-                                className="shrink-0 transition-transform hover:scale-105"
+                                className="relative shrink-0 transition-transform hover:scale-105"
                               >
                                 {RowAvatarFrame ? (
                                   <div className="w-10 h-10 flex items-center justify-center shrink-0">
@@ -453,17 +456,23 @@ export default function LeaderboardPage() {
                               </Link>
 
                               <div className="flex flex-col min-w-0">
-                                <div className="flex items-center gap-2 min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                   <Link
                                     to={`/profile/${user.username}`}
-                                    className="font-semibold text-sm sm:text-[15px] text-foreground hover:text-orange-500 hover:underline truncate"
+                                    className="font-semibold text-sm sm:text-[15px] text-foreground hover:text-orange-500 hover:underline truncate max-w-[180px] sm:max-w-[240px]"
                                   >
                                     {user.name}
                                   </Link>
                                   {isUserPremium(user) && (
-                                    <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-linear-to-r from-amber-500 to-orange-500 text-white shrink-0 shadow-xs leading-none">
-                                      PRO
-                                    </span>
+                                    <BadgeCheck
+                                      aria-label="PRO Verified"
+                                      className="w-4 h-4 shrink-0 text-orange-50 fill-orange-500"
+                                    />
+                                  )}
+                                  {RowTitleComponent && (
+                                    <div className="inline-flex items-center shrink-0 max-w-full [&>div>div>div]:px-2 [&>div>div>div]:py-0.5 [&>div>div>div]:gap-1 [&_svg]:w-2.5 [&_svg]:h-2.5 [&_span]:text-[10px] [&_span]:leading-tight">
+                                      <RowTitleComponent />
+                                    </div>
                                   )}
                                   {isCurrentUser && (
                                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold uppercase tracking-wider shrink-0 leading-none">
@@ -472,7 +481,7 @@ export default function LeaderboardPage() {
                                   )}
                                 </div>
 
-                                <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1 min-w-0">
+                                <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5 min-w-0">
                                   <Link
                                     to={`/profile/${user.username}`}
                                     className="hover:text-foreground hover:underline truncate max-w-[140px] sm:max-w-[200px]"
@@ -485,16 +494,6 @@ export default function LeaderboardPage() {
                                   <span className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground shrink-0">
                                     Lvl {getLevelInfo(user.points, user.level, user.levelXp).level}
                                   </span>
-                                  {RowTitleComponent && (
-                                    <>
-                                      <span className="text-[10px] text-muted-foreground/40 shrink-0">
-                                        •
-                                      </span>
-                                      <div className="inline-flex items-center max-w-full [&>div>div>div]:px-2.5 [&>div>div>div]:py-0.5 [&>div>div>div]:gap-1 [&_svg]:w-3 [&_svg]:h-3 [&_span]:text-[10.5px]">
-                                        <RowTitleComponent />
-                                      </div>
-                                    </>
-                                  )}
                                 </div>
                               </div>
                             </div>
