@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  claimAllBytePass,
   claimBytePassTier,
   claimReward,
   equipReward,
@@ -127,6 +128,40 @@ export const useClaimBytePassTier = () => {
     },
     onError: (err) => {
       toast.error(getErrorMessage(err, "Unable to claim Byte Pass reward"));
+    },
+  });
+};
+
+export const useClaimAllBytePass = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: claimAllBytePass,
+    onSuccess: (res) => {
+      const d = res?.data;
+      if (!d || d.totalClaimed === 0) {
+        toast.info("All unlocked Byte Pass rewards are already collected.");
+      } else {
+        const parts: string[] = [];
+        if (d.xpEarned > 0) parts.push(`+${d.xpEarned} XP`);
+        if (d.coinsEarned > 0) parts.push(`${d.coinsEarned} BC`);
+        if (d.restoresEarned > 0) parts.push(`${d.restoresEarned}× Restore`);
+        if (d.claimedMilestoneCount > 0) {
+          parts.push(
+            `${d.claimedMilestoneCount} milestone${d.claimedMilestoneCount > 1 ? "s" : ""}`,
+          );
+        }
+        toast.success(
+          `Collected ${d.totalClaimed} reward${d.totalClaimed > 1 ? "s" : ""}${parts.length ? `: ${parts.join(", ")}` : "!"}`,
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["bytePassClaims"] });
+      queryClient.invalidateQueries({ queryKey: ["header-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["myRewards"] });
+      queryClient.invalidateQueries({ queryKey: ["shopData"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err, "Unable to collect Byte Pass rewards"));
     },
   });
 };

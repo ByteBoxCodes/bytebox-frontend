@@ -64,6 +64,26 @@ export const claimBytePassTier = async (
   return response.data;
 };
 
+export const claimAllBytePass = async (): Promise<{
+  data: {
+    totalClaimed: number;
+    claimedTierCount: number;
+    claimedMilestoneCount: number;
+    xpEarned: number;
+    coinsEarned: number;
+    restoresEarned: number;
+    streakRestores: number;
+    byteCoins: number;
+    points: number;
+    levelAfter: number;
+  };
+  success: boolean;
+  message: string;
+}> => {
+  const response = await api.post("/byte-pass/claim-all");
+  return response.data;
+};
+
 export const getMyShopData = async (): Promise<{
   data: IShopData;
   success: boolean;

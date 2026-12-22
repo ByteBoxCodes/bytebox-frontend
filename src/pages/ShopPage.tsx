@@ -28,6 +28,7 @@ import {
 } from "@/hooks/useRewardHooks";
 import { isAuthenticated } from "@/utils/isAuthenticated";
 import type { IShopRedemptionRecord } from "@/types/rewards";
+import PageHeader from "@/components/common/PageHeader";
 import {
   Dialog,
   DialogContent,
@@ -214,63 +215,33 @@ export default function ShopPage() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-          {/* Clean Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-(--border-primary) dark:border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
-                <ShoppingBag className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                    ByteBox Shop
-                  </h1>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="About ByteBox Shop"
-                        className="text-muted-foreground hover:text-foreground transition-colors cursor-help"
-                      >
-                        <Info className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right" className="max-w-xs text-xs">
-                      Redeem Byte Coins for exclusive collectibles, Streak
-                      Restores, and Google Play redeem codes.
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Redeem Byte Coins for collectibles, Streak Restores, and gift cards
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                <Coins className="w-4 h-4 text-amber-500" />
-                <div className="leading-none">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                    Balance
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-amber-600 dark:text-amber-300 tabular-nums">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+          <PageHeader
+            icon={ShoppingBag}
+            title="ByteBox Shop"
+            subtitle="Redeem Byte Coins for collectibles, Streak Restores, and gift cards"
+            tooltip="Redeem Byte Coins for exclusive collectibles, Streak Restores, and Google Play redeem codes."
+            tooltipLabel="About ByteBox Shop"
+            rightContent={
+              <>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                  <Coins className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-300 tabular-nums">
                     {isAuth ? `${availableCoins.toLocaleString()} BC` : "—"}
                   </span>
                 </div>
-              </div>
 
-              {!isAuth && (
-                <Link
-                  to="/login"
-                  className="px-4 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition-colors"
-                >
-                  Login
-                </Link>
-              )}
-            </div>
-          </div>
+                {!isAuth && (
+                  <Link
+                    to="/login"
+                    className="px-3.5 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition-colors"
+                  >
+                    Login
+                  </Link>
+                )}
+              </>
+            }
+          />
 
           {/* Controls Bar: Tabs + Category Pills + Search/Sort */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">

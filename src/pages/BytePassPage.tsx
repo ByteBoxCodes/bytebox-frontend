@@ -8,8 +8,10 @@ import {
   Eye,
   Gift,
   Info,
+  Loader2,
   Lock,
   RotateCcw,
+  Sparkles,
   Ticket,
   Trophy,
   Zap,
@@ -26,6 +28,7 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { useIsPremium } from "@/hooks/useIsPremium";
 import {
   useBytePassClaims,
+  useClaimAllBytePass,
   useClaimBytePassTier,
   useClaimReward,
   useGetMyRewards,
@@ -33,6 +36,7 @@ import {
 import { getLevelInfo } from "@/utils/levelUtils";
 import { isAuthenticated } from "@/utils/isAuthenticated";
 import type { IUserReward } from "@/types/rewards";
+import PageHeader from "@/components/common/PageHeader";
 import {
   Dialog,
   DialogContent,
@@ -300,6 +304,8 @@ export default function BytePassPage() {
   const { data: passClaimsData } = useBytePassClaims();
   const isPremiumUser = useIsPremium();
   const { mutate: claimReward, isPending: isClaimPending } = useClaimReward();
+  const { mutate: claimAllPass, isPending: isClaimAllPending } =
+    useClaimAllBytePass();
 
   const [selectedChapter, setSelectedChapter] = useState<string>("ALL");
   const [selectedMilestone, setSelectedMilestone] =
@@ -317,7 +323,10 @@ export default function BytePassPage() {
   );
   const userLevel = levelInfo.level;
   const userSolved = stats?.totalSolvedProblems ?? 0;
-  const myRewards: IUserReward[] = rewardsData?.data ?? [];
+  const myRewards: IUserReward[] = useMemo(
+    () => (Array.isArray(rewardsData?.data) ? rewardsData.data : []),
+    [rewardsData],
+  );
 
   const claimedTierSet = useMemo(() => {
     const set = new Set<string>();
@@ -326,8 +335,51 @@ export default function BytePassPage() {
     return set;
   }, [passClaimsData]);
 
-  const streakRestoresCount =
-    passClaimsData?.data?.streakRestores ?? currentUser?.streakRestores ?? 0;
+  const claimableCount = useMemo(() => {
+    if (!isAuth) return 0;
+    let count = 0;
+
+    for (const tier of BYTE_PASS_TIERS) {
+      const levelReached = userLevel >= tier.level;
+      if (!levelReached) continue;
+
+      if (tier.milestone) {
+        const milestoneUnlocked = userSolved >= tier.milestone.problemsRequired;
+        if (!milestoneUnlocked) continue;
+
+        const basicKey = findRewardMapKey(tier.milestone.basic.title);
+        const basicApi = basicKey
+          ? myRewards.find((r) => r.value === basicKey)
+          : undefined;
+        if (basicApi && !basicApi.claimed && basicApi.eligible) {
+          count += 1;
+        }
+
+        if (isPremiumUser) {
+          const proKey = findRewardMapKey(tier.milestone.premium.title);
+          const proApi = proKey
+            ? myRewards.find((r) => r.value === proKey)
+            : undefined;
+          if (proApi && !proApi.claimed && proApi.eligible) {
+            count += 1;
+          }
+        }
+      } else {
+        if (
+          tier.freeLabel &&
+          tier.freeTag &&
+          !claimedTierSet.has(`${tier.level}-FREE`)
+        ) {
+          count += 1;
+        }
+        if (isPremiumUser && !claimedTierSet.has(`${tier.level}-PASS`)) {
+          count += 1;
+        }
+      }
+    }
+
+    return count;
+  }, [isAuth, userLevel, userSolved, myRewards, isPremiumUser, claimedTierSet]);
 
   const passProgressPercent = Math.min(
     100,
@@ -345,86 +397,66 @@ export default function BytePassPage() {
   return (
     <TooltipProvider delayDuration={150}>
       <div className="relative h-full min-h-0 overflow-y-auto bg-(--bg-secondary) transition-colors duration-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-          {/* Clean Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-(--border-primary) dark:border-white/10">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-500/12 border border-orange-500/25 flex items-center justify-center text-orange-500 shrink-0">
-                <Ticket className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                    Byte Pass
-                  </h1>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label="About Byte Pass"
-                        className="text-muted-foreground hover:text-foreground transition-colors cursor-help"
-                      >
-                        <Info className="w-4 h-4" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right" className="max-w-xs text-xs">
-                      Progress from Level 1 to 50 by earning XP. Collect XP,
-                      Byte Coins, Streak Restores, and click View on milestone
-                      rewards to preview badges, titles, and frames.
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Season 1 • Levels 1–50 progression rewards
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {isAuth && (
-                <>
-                  <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25">
-                    <RotateCcw className="w-3.5 h-3.5 text-cyan-500" />
-                    <div className="leading-none">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                        Restores
-                      </span>
-                      <span className="text-sm font-black text-cyan-600 dark:text-cyan-400 tabular-nums">
-                        {streakRestoresCount}
-                      </span>
-                    </div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-4">
+          <PageHeader
+            icon={Ticket}
+            title="Byte Pass"
+            subtitle="Season 1 • Levels 1–50 progression"
+            tooltip="Progress from Level 1 to 50 by earning XP. Collect XP, Byte Coins, Streak Restores, and click View on milestone rewards to preview badges, titles, and frames."
+            tooltipLabel="About Byte Pass"
+            rightContent={
+              <>
+                {isAuth && (
+                  <div className="inline-flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span className="font-semibold text-foreground">
+                      Lvl {userLevel}
+                    </span>
+                    <span className="opacity-40">•</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+                      <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+                      {totalPoints.toLocaleString()} XP
+                    </span>
                   </div>
+                )}
 
-                  <div className="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-                    <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
-                    <div className="leading-none">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                        Level {userLevel}
-                      </span>
-                      <span className="text-sm font-black text-amber-600 dark:text-amber-300 tabular-nums">
-                        {totalPoints.toLocaleString()} XP
-                      </span>
-                    </div>
-                  </div>
-                </>
-              )}
+                {isPremiumUser ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-300">
+                    <Crown className="w-3.5 h-3.5 fill-current" />
+                    <span>PRO Active</span>
+                  </span>
+                ) : (
+                  <Link
+                    to="/pricing"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-linear-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-xs hover:opacity-95 transition-opacity"
+                  >
+                    <Crown className="w-3.5 h-3.5" />
+                    <span>Unlock PRO</span>
+                  </Link>
+                )}
 
-              {isPremiumUser ? (
-                <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/12 border border-amber-500/35 text-amber-600 dark:text-amber-300 text-xs font-bold">
-                  <Crown className="w-4 h-4 fill-current" />
-                  <span>PRO Active</span>
-                </div>
-              ) : (
-                <Link
-                  to="/pricing"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-linear-to-r from-amber-500 to-orange-500 text-white text-xs font-bold shadow-xs hover:opacity-95 transition-opacity"
-                >
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>Unlock PRO</span>
-                </Link>
-              )}
-            </div>
-          </div>
+                {isAuth && claimableCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={isClaimAllPending}
+                    onClick={() => claimAllPass()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {isClaimAllPending ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Collecting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Collect All ({claimableCount})</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </>
+            }
+          />
 
           {/* Slim Season Progress + Chapter Filter Row */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
