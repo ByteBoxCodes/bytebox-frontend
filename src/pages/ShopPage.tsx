@@ -15,15 +15,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import giftCardImg from "@/assets/shop/gift-card.jpg";
-import couponVoucherImg from "@/assets/shop/coupon-voucher.jpg";
-import devTeeImg from "@/assets/shop/dev-tee.jpg";
-import deskMatImg from "@/assets/shop/desk-mat.jpg";
-import stickersImg from "@/assets/shop/stickers.jpg";
-import proPassImg from "@/assets/shop/pro-pass.jpg";
+import googlePlayCardImg from "@/assets/shop/google-play-card.jpg";
 
 import { RoyalGoldAvatarFrame } from "@/features/rewards/components/ExtraCollectibles";
 import { BinaryTitanIcon } from "@/features/rewards/components/LeetCodeStyleBadges";
+import StreakRestoreIcon from "@/features/rewards/components/StreakRestoreIcon";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import {
   useGetMyRewards,
@@ -47,13 +43,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-type ShopCategory =
-  | "ALL"
-  | "COLLECTIBLE"
-  | "GIFT_CARD"
-  | "COUPON"
-  | "SWAG"
-  | "PERK";
+type ShopCategory = "ALL" | "COLLECTIBLE" | "GIFT_CARD" | "PERK";
 type SortOption = "featured" | "price-asc" | "price-desc";
 type ActiveTab = "catalog" | "history";
 
@@ -96,141 +86,28 @@ const SHOP_ITEMS: ShopItem[] = [
     deliveryType: "Account Perk",
   },
   {
-    id: "streak-restore-pack",
-    title: "Streak Restore Pack (2×)",
+    id: "streak-restore",
+    title: "Streak Restore",
     subtitle: "One-Time Streak Recovery",
     description:
-      "Collect 2 Streak Restores to recover a lost coding streak whenever you miss a day.",
+      "Restore one lost coding streak to keep your momentum going whenever you miss a day.",
     category: "PERK",
-    cost: 350,
-    image: proPassImg,
+    cost: 70,
+    badge: "Perk",
+    PreviewIcon: StreakRestoreIcon,
     deliveryType: "Account Perk",
   },
   {
-    id: "amazon-500",
-    title: "Amazon Gift Card ₹500",
-    subtitle: "Amazon Pay e-Voucher",
+    id: "google-play-99",
+    title: "Google Play Redeem Code ₹99",
+    subtitle: "Google Play e-Voucher",
     description:
-      "Redeem for ₹500 Amazon Pay balance usable across electronics, books, and everyday essentials.",
+      "Redeem for a ₹99 Google Play redeem code usable on apps, games, and in-app purchases.",
     category: "GIFT_CARD",
-    cost: 1500,
-    badge: "Popular",
-    image: giftCardImg,
+    cost: 1000,
+    badge: "Instant",
+    image: googlePlayCardImg,
     deliveryType: "Instant Code",
-  },
-  {
-    id: "amazon-1000",
-    title: "Amazon Gift Card ₹1,000",
-    subtitle: "Amazon Pay e-Voucher",
-    description:
-      "High-value ₹1,000 Amazon gift voucher delivered directly to your redemptions.",
-    category: "GIFT_CARD",
-    cost: 2800,
-    badge: "Best Value",
-    image: giftCardImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "flipkart-500",
-    title: "Flipkart e-Gift Voucher ₹500",
-    subtitle: "Digital Gift Card",
-    description:
-      "Instant ₹500 Flipkart gift card for gadgets, accessories, and coding books.",
-    category: "GIFT_CARD",
-    cost: 1500,
-    image: giftCardImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "steam-500",
-    title: "Steam Wallet Code ₹500",
-    subtitle: "Gaming Digital Code",
-    description:
-      "Top up your Steam wallet with ₹500 using your hard-earned Byte Coins.",
-    category: "GIFT_CARD",
-    cost: 1600,
-    image: giftCardImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "pro-50-coupon",
-    title: "ByteBox PRO — 50% Off",
-    subtitle: "1-Month Discount Coupon",
-    description:
-      "Get 50% off your next ByteBox PRO monthly subscription and unlock +10 bonus XP per solve.",
-    category: "COUPON",
-    cost: 400,
-    badge: "Hot",
-    image: couponVoucherImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "food-treat-250",
-    title: "Food Delivery Coupon ₹250",
-    subtitle: "Late-Night Coding Fuel",
-    description:
-      "₹250 discount voucher valid on partner food delivery orders during coding marathons.",
-    category: "COUPON",
-    cost: 750,
-    image: couponVoucherImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "course-400",
-    title: "Tech Course Discount ₹400",
-    subtitle: "Learning Partner Voucher",
-    description:
-      "Save ₹400 on select system design, DSA, and backend engineering courses.",
-    category: "COUPON",
-    cost: 900,
-    image: couponVoucherImg,
-    deliveryType: "Instant Code",
-  },
-  {
-    id: "bytebox-tshirt",
-    title: "ByteBox Developer Tee",
-    subtitle: "Limited Edition Cotton Tee",
-    description:
-      "Heavyweight 240 GSM matte black developer t-shirt with minimalist ByteBox <codes/> print.",
-    category: "SWAG",
-    cost: 3200,
-    badge: "Limited",
-    image: devTeeImg,
-    deliveryType: "Shipping",
-  },
-  {
-    id: "bytebox-stickers",
-    title: "ByteBox Sticker Pack",
-    subtitle: "Die-Cut Matte Vinyl (8 pcs)",
-    description:
-      "Waterproof die-cut developer stickers for your laptop, bottle, and mechanical keyboard.",
-    category: "SWAG",
-    cost: 600,
-    image: stickersImg,
-    deliveryType: "Shipping",
-  },
-  {
-    id: "desk-mat",
-    title: "Algorithmic Desk Mat",
-    subtitle: "900×400mm Stitched Edge",
-    description:
-      "Smooth micro-weave desk mat featuring subtle grid accents for your coding setup.",
-    category: "SWAG",
-    cost: 2400,
-    image: deskMatImg,
-    deliveryType: "Shipping",
-  },
-  {
-    id: "pro-pass-1m",
-    title: "1 Month ByteBox PRO Pass",
-    subtitle: "Full PRO Membership",
-    description:
-      "Unlock all Byte Pass PRO rewards, animated frames, and extra XP on every solved problem.",
-    category: "PERK",
-    cost: 1200,
-    badge: "PRO",
-    image: proPassImg,
-    deliveryType: "Account Perk",
   },
 ];
 
@@ -238,8 +115,6 @@ const CATEGORIES: { key: ShopCategory; label: string }[] = [
   { key: "ALL", label: "All" },
   { key: "COLLECTIBLE", label: "Collectibles" },
   { key: "GIFT_CARD", label: "Gift Cards" },
-  { key: "COUPON", label: "Coupons" },
-  { key: "SWAG", label: "Swag" },
   { key: "PERK", label: "Perks" },
 ];
 
@@ -362,13 +237,13 @@ export default function ShopPage() {
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="right" className="max-w-xs text-xs">
-                      Redeem Byte Coins for exclusive badges, avatar frames,
-                      gift cards, coupons, swag, and Streak Restores.
+                      Redeem Byte Coins for exclusive collectibles, Streak
+                      Restores, and Google Play redeem codes.
                     </TooltipContent>
                   </Tooltip>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground">
-                  Redeem Byte Coins for collectibles, gift cards, and swag
+                  Redeem Byte Coins for collectibles, Streak Restores, and gift cards
                 </p>
               </div>
             </div>
