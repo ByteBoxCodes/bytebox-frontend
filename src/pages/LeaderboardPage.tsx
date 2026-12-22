@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   Crown,
+  Medal,
   Search,
-  Users,
+  Sparkles,
   X,
-  Zap,
 } from "lucide-react";
 
 import { useGetLeaderboard } from "@/hooks/useGetLeaderboard";
@@ -41,7 +41,6 @@ interface LeaderboardUser {
 }
 
 type SortMode = "points" | "solved";
-type FilterMode = "all" | "pro";
 
 const PODIUM_STYLES = {
   1: {
@@ -148,13 +147,16 @@ function PodiumColumn({
         {user.name}
       </Link>
 
-      <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-background/85 dark:bg-zinc-900/90 border border-border dark:border-white/10 shadow-xs mb-3 tabular-nums">
+      <div className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground mb-3 tabular-nums">
         {sortMode === "solved" ? (
-          <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
         ) : (
-          <Zap className="w-3 h-3 text-amber-400 fill-amber-400" />
+          <Sparkles className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
         )}
-        <span>{metricValue}</span>
+        <span>{metricValue.toLocaleString()}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {sortMode === "solved" ? "solved" : "XP"}
+        </span>
       </div>
 
       {/* Pedestal Block */}
@@ -172,7 +174,6 @@ export default function LeaderboardPage() {
   const { data: profileData } = useGetHeaderProfile();
 
   const [sortMode, setSortMode] = useState<SortMode>("points");
-  const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   const token = localStorage.getItem("token");
@@ -201,14 +202,13 @@ export default function LeaderboardPage() {
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rankedUsers.filter((user) => {
-      if (filterMode === "pro" && !isUserPremium(user)) return false;
       if (!q) return true;
       return (
         user.name?.toLowerCase().includes(q) ||
         user.username?.toLowerCase().includes(q)
       );
     });
-  }, [rankedUsers, filterMode, searchQuery]);
+  }, [rankedUsers, searchQuery]);
 
   const topThree = rankedUsers.slice(0, 3);
 
@@ -232,18 +232,14 @@ export default function LeaderboardPage() {
       <div className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="max-w-5xl mx-auto flex flex-col">
           {/* Top Header Bar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
+            <div>
               <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                 Leaderboard
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live
-              </span>
             </div>
 
-            {/* Right-Side Filters & Search */}
+            {/* Right-Side Sort & Search */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Sort Segmented Pill */}
               <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08]">
@@ -256,7 +252,7 @@ export default function LeaderboardPage() {
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Zap className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   By XP
                 </button>
                 <button
@@ -270,34 +266,6 @@ export default function LeaderboardPage() {
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   By Solved
-                </button>
-              </div>
-
-              {/* Filter Segmented Pill */}
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08]">
-                <button
-                  type="button"
-                  onClick={() => setFilterMode("all")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    filterMode === "all"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterMode("pro")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    filterMode === "pro"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Crown className="w-3.5 h-3.5" />
-                  PRO
                 </button>
               </div>
 
@@ -346,17 +314,17 @@ export default function LeaderboardPage() {
               <Table>
                 <TableHeader className="bg-transparent border-b border-border dark:border-white/10">
                   <TableRow className="hover:bg-transparent border-0 [&_th]:h-11">
-                    <TableHead className="w-[80px] text-center text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Place
+                    <TableHead className="w-[84px] pl-5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Rank
                     </TableHead>
                     <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      User
+                      Coder
                     </TableHead>
-                    <TableHead className="w-[150px] text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:table-cell">
+                    <TableHead className="w-[140px] text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hidden sm:table-cell">
                       Solved
                     </TableHead>
-                    <TableHead className="w-[140px] text-right pr-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Points
+                    <TableHead className="w-[130px] text-right pr-6 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      XP
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -401,20 +369,33 @@ export default function LeaderboardPage() {
                               : "hover:bg-muted/40 dark:hover:bg-white/[0.03]"
                           }`}
                         >
-                          <TableCell className="text-center py-3.5">
-                            <span
-                              className={`text-base sm:text-lg font-bold tabular-nums ${
-                                user.rank === 1
-                                  ? "text-amber-500 dark:text-amber-400"
-                                  : user.rank === 2
-                                    ? "text-slate-500 dark:text-slate-300"
-                                    : user.rank === 3
-                                      ? "text-amber-700 dark:text-amber-500"
-                                      : "text-foreground/85"
-                              }`}
-                            >
-                              {user.rank}
-                            </span>
+                          <TableCell className="pl-5 py-3.5">
+                            <div className="inline-flex items-center gap-1.5">
+                              {user.rank <= 3 ? (
+                                <Medal
+                                  className={`w-4 h-4 shrink-0 ${
+                                    user.rank === 1
+                                      ? "text-amber-400"
+                                      : user.rank === 2
+                                        ? "text-slate-400 dark:text-slate-300"
+                                        : "text-amber-600 dark:text-amber-500"
+                                  }`}
+                                />
+                              ) : null}
+                              <span
+                                className={`text-sm sm:text-[15px] font-bold tabular-nums ${
+                                  user.rank === 1
+                                    ? "text-amber-500 dark:text-amber-400"
+                                    : user.rank === 2
+                                      ? "text-slate-500 dark:text-slate-300"
+                                      : user.rank === 3
+                                        ? "text-amber-700 dark:text-amber-500"
+                                        : "text-muted-foreground"
+                                }`}
+                              >
+                                #{user.rank}
+                              </span>
+                            </div>
                           </TableCell>
 
                           <TableCell className="py-3.5">
@@ -503,10 +484,10 @@ export default function LeaderboardPage() {
                             </span>
                           </TableCell>
 
-                          <TableCell className="py-3.5 text-right pr-5">
-                            <span className="inline-flex items-center justify-center gap-1.5 min-w-[78px] px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-300 font-bold text-sm tabular-nums">
-                              <Zap className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 fill-amber-500 dark:fill-amber-400" />
-                              {user.points}
+                          <TableCell className="py-3.5 text-right pr-6">
+                            <span className="inline-flex items-center justify-end gap-1.5 font-bold text-sm text-foreground tabular-nums">
+                              <Sparkles className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
+                              {(user.points || 0).toLocaleString()}
                             </span>
                           </TableCell>
                         </TableRow>
