@@ -3,9 +3,7 @@ import { Link } from "react-router-dom";
 import {
   CheckCircle2,
   Crown,
-  Flame,
   Search,
-  User,
   Users,
   X,
   Zap,
@@ -214,26 +212,6 @@ export default function LeaderboardPage() {
 
   const topThree = rankedUsers.slice(0, 3);
 
-  const totalPoints = useMemo(
-    () => users.reduce((sum, u) => sum + (u.points || 0), 0),
-    [users],
-  );
-  const totalSolved = useMemo(
-    () => users.reduce((sum, u) => sum + (u.totalProblemsolved || 0), 0),
-    [users],
-  );
-
-  const currentUserEntry = useMemo(() => {
-    if (!currentUser?.username) return null;
-    return rankedUsers.find((u) => u.username === currentUser.username) ?? null;
-  }, [rankedUsers, currentUser]);
-
-  const scrollToCurrentUser = () => {
-    document
-      .getElementById("current-user-row")
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-
   if (isLoading) {
     return <LeaderboardSkeleton />;
   }
@@ -254,7 +232,7 @@ export default function LeaderboardPage() {
       <div className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="max-w-5xl mx-auto flex flex-col">
           {/* Top Header Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6">
             <div className="flex items-center gap-3">
               <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                 Leaderboard
@@ -265,36 +243,86 @@ export default function LeaderboardPage() {
               </span>
             </div>
 
+            {/* Right-Side Filters & Search */}
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-background/70 dark:bg-white/[0.04] border border-border dark:border-white/10 text-muted-foreground">
-                <Users className="w-3.5 h-3.5" />
-                <span>{users.length} coders</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-background/70 dark:bg-white/[0.04] border border-border dark:border-white/10 text-muted-foreground">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{totalSolved.toLocaleString()} solved</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/10 border border-orange-500/30 text-orange-600 dark:text-orange-400">
-                <Zap className="w-3.5 h-3.5 fill-current" />
-                <span>{totalPoints.toLocaleString()} XP</span>
-              </div>
-
-              {currentUserEntry && (
+              {/* Sort Segmented Pill */}
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08]">
                 <button
                   type="button"
-                  onClick={scrollToCurrentUser}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-300 hover:bg-amber-500/25 transition-colors cursor-pointer"
+                  onClick={() => setSortMode("points")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    sortMode === "points"
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  <User className="w-3.5 h-3.5" />
-                  <span>You: #{currentUserEntry.rank}</span>
-                  {(currentUser?.currentStreak || 0) > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-orange-500 ml-0.5">
-                      • <Flame className="w-3 h-3 fill-current" />
-                      {currentUser.currentStreak}d
-                    </span>
-                  )}
+                  <Zap className="w-3.5 h-3.5" />
+                  By XP
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setSortMode("solved")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    sortMode === "solved"
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  By Solved
+                </button>
+              </div>
+
+              {/* Filter Segmented Pill */}
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08]">
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("all")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    filterMode === "all"
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterMode("pro")}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    filterMode === "pro"
+                      ? "bg-orange-500 text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Crown className="w-3.5 h-3.5" />
+                  PRO
+                </button>
+              </div>
+
+              {/* Search Input */}
+              <div className="relative flex items-center">
+                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search coder..."
+                  aria-label="Search coder"
+                  className="h-8 w-36 sm:w-44 pl-8 pr-7 rounded-xl text-xs bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-orange-500/60"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -487,90 +515,6 @@ export default function LeaderboardPage() {
                   )}
                 </TableBody>
               </Table>
-            </div>
-          </div>
-
-          {/* Floating Bottom Control Dock */}
-          <div className="sticky bottom-4 z-30 flex justify-center mt-6 pb-2 pointer-events-none">
-            <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 p-1.5 rounded-2xl border border-border dark:border-white/10 bg-background/90 dark:bg-[#18181b]/95 backdrop-blur-xl shadow-2xl">
-              {/* Sort Segmented Pill */}
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.06]">
-                <button
-                  type="button"
-                  onClick={() => setSortMode("points")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    sortMode === "points"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Zap className="w-3.5 h-3.5" />
-                  By XP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSortMode("solved")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    sortMode === "solved"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  By Solved
-                </button>
-              </div>
-
-              {/* Filter Segmented Pill */}
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.06]">
-                <button
-                  type="button"
-                  onClick={() => setFilterMode("all")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    filterMode === "all"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  All
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterMode("pro")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    filterMode === "pro"
-                      ? "bg-orange-500 text-white shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Crown className="w-3.5 h-3.5" />
-                  PRO
-                </button>
-              </div>
-
-              {/* Search Input */}
-              <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search coder..."
-                  aria-label="Search coder"
-                  className="h-8 w-36 sm:w-44 pl-8 pr-7 rounded-xl text-xs bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.06] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-orange-500/60"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="Clear search"
-                    className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
             </div>
           </div>
         </div>
