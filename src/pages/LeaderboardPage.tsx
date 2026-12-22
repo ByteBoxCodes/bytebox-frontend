@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Medal,
   Search,
@@ -11,6 +13,8 @@ import {
 
 import { useGetLeaderboard } from "@/hooks/useGetLeaderboard";
 import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
+import { useDebounce } from "@/hooks/useDebounce";
+import type { LeaderboardUser } from "@/apis/leaderboardApi";
 import LeaderboardSkeleton from "@/fallback/LeaderboardSkeleton";
 import { REWARD_MAP } from "@/constants/rewards";
 import { getLevelInfo } from "@/utils/levelUtils";
@@ -24,23 +28,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-interface LeaderboardUser {
-  username: string;
-  name: string;
-  avatarUrl?: string;
-  points: number;
-  level?: number;
-  levelXp?: number;
-  totalProblemsolved?: number;
-  isPremium?: boolean;
-  isPremiumUser?: boolean;
-  premium?: boolean;
-  activeTitle?: string;
-  activeAvatar?: string;
-  activeCard?: string;
-}
-
 type SortMode = "points" | "solved";
+
+const PAGE_SIZE = 10;
 
 const PODIUM_STYLES = {
   1: {
@@ -48,6 +38,8 @@ const PODIUM_STYLES = {
     crownClass:
       "w-7 h-7 sm:w-8 sm:h-8 text-yellow-400 fill-yellow-400 drop-shadow-[0_0_12px_rgba(250,204,21,0.55)]",
     avatarSize: "w-18 h-18 sm:w-22 sm:h-22",
+    frameBox: "w-18 h-18 sm:w-22 sm:h-22",
+    frameScale: "scale-110 sm:scale-[1.28]",
     avatarRing:
       "ring-4 ring-amber-400 shadow-[0_0_24px_rgba(245,158,11,0.35)]",
     pedestalClass:
@@ -59,6 +51,8 @@ const PODIUM_STYLES = {
     crownClass:
       "w-6 h-6 text-slate-400 dark:text-slate-300 fill-slate-300 drop-shadow-[0_0_8px_rgba(203,213,225,0.35)]",
     avatarSize: "w-14 h-14 sm:w-18 sm:h-18",
+    frameBox: "w-14 h-14 sm:w-18 sm:h-18",
+    frameScale: "scale-[0.88] sm:scale-110",
     avatarRing:
       "ring-3 ring-slate-300 dark:ring-slate-400 shadow-[0_0_14px_rgba(148,163,184,0.25)]",
     pedestalClass:
@@ -71,6 +65,8 @@ const PODIUM_STYLES = {
     crownClass:
       "w-6 h-6 text-amber-600 fill-amber-600 drop-shadow-[0_0_8px_rgba(217,119,6,0.4)]",
     avatarSize: "w-14 h-14 sm:w-18 sm:h-18",
+    frameBox: "w-14 h-14 sm:w-18 sm:h-18",
+    frameScale: "scale-[0.88] sm:scale-110",
     avatarRing: "ring-3 ring-amber-600 shadow-[0_0_14px_rgba(217,119,6,0.25)]",
     pedestalClass:
       "h-14 sm:h-18 w-22 sm:w-28 bg-linear-to-b from-amber-600 via-amber-700/85 to-amber-950/75 border-t border-x border-amber-500/45",
@@ -114,14 +110,18 @@ function PodiumColumn({
           className="relative group transition-transform duration-200 hover:scale-105"
         >
           {AvatarFrame ? (
-            <AvatarFrame className={rank === 1 ? "scale-115" : "scale-100"}>
-              <Avatar className={`${style.avatarSize} !ring-0`}>
-                <AvatarImage src={user.avatarUrl} alt={user.name} />
-                <AvatarFallback className="font-bold bg-muted text-foreground">
-                  {user.name?.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-            </AvatarFrame>
+            <div
+              className={`${style.frameBox} flex items-center justify-center`}
+            >
+              <AvatarFrame className={`${style.frameScale} shrink-0`}>
+                <Avatar className="w-full h-full !ring-0">
+                  <AvatarImage src={user.avatarUrl} alt={user.name} />
+                  <AvatarFallback className="font-bold bg-muted text-foreground">
+                    {user.name?.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+              </AvatarFrame>
+            </div>
           ) : (
             <Avatar className={`${style.avatarSize} ${style.avatarRing}`}>
               <AvatarImage src={user.avatarUrl} alt={user.name} />
@@ -139,7 +139,7 @@ function PodiumColumn({
         </Link>
       </div>
 
-      {/* Name + Score Pill */}
+      {/* Name + Score */}
       <Link
         to={`/profile/${user.username}`}
         className="max-w-[96px] sm:max-w-[136px] truncate text-xs sm:text-sm font-semibold text-foreground hover:underline text-center mb-1.5"
@@ -170,49 +170,62 @@ function PodiumColumn({
 }
 
 export default function LeaderboardPage() {
-  const { data: rawUsers, isLoading } = useGetLeaderboard();
-  const { data: profileData } = useGetHeaderProfile();
-
   const [sortMode, setSortMode] = useState<SortMode>("points");
   const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(0);
+
+  const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const { data: leaderboardData, isLoading, isFetching } = useGetLeaderboard({
+    page,
+    size: PAGE_SIZE,
+    sortBy: sortMode,
+    search: debouncedSearch,
+  });
+  const { data: profileData } = useGetHeaderProfile();
 
   const token = localStorage.getItem("token");
   const currentUser = token ? (profileData?.data ?? profileData) : null;
 
-  const users: LeaderboardUser[] = useMemo(() => {
-    const list = rawUsers?.data || rawUsers;
-    return Array.isArray(list) ? list : [];
-  }, [rawUsers]);
+  const users = useMemo(
+    () => leaderboardData?.content ?? [],
+    [leaderboardData],
+  );
+  const topThree = useMemo(
+    () => leaderboardData?.topThree ?? [],
+    [leaderboardData],
+  );
+  const totalElements = leaderboardData?.totalElements ?? 0;
+  const totalPages = Math.max(1, leaderboardData?.totalPages ?? 1);
+  const currentPage = leaderboardData?.page ?? page;
 
-  const rankedUsers = useMemo(() => {
-    const sorted = [...users].sort((a, b) => {
-      if (sortMode === "solved") {
-        const diff = (b.totalProblemsolved || 0) - (a.totalProblemsolved || 0);
-        return diff !== 0 ? diff : (b.points || 0) - (a.points || 0);
-      }
-      return (b.points || 0) - (a.points || 0);
-    });
+  const startEntry = totalElements === 0 ? 0 : currentPage * PAGE_SIZE + 1;
+  const endEntry = Math.min(totalElements, (currentPage + 1) * PAGE_SIZE);
 
-    return sorted.map((user, idx) => ({
-      ...user,
-      rank: idx + 1,
-    }));
-  }, [users, sortMode]);
+  const visiblePageNumbers = useMemo(() => {
+    const pages: number[] = [];
+    const maxButtons = 5;
+    let start = Math.max(0, currentPage - 2);
+    const end = Math.min(totalPages - 1, start + maxButtons - 1);
+    start = Math.max(0, end - maxButtons + 1);
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+    return pages;
+  }, [currentPage, totalPages]);
 
-  const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return rankedUsers.filter((user) => {
-      if (!q) return true;
-      return (
-        user.name?.toLowerCase().includes(q) ||
-        user.username?.toLowerCase().includes(q)
-      );
-    });
-  }, [rankedUsers, searchQuery]);
+  const handleSortChange = (mode: SortMode) => {
+    if (mode === sortMode) return;
+    setSortMode(mode);
+    setPage(0);
+  };
 
-  const topThree = rankedUsers.slice(0, 3);
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(0);
+  };
 
-  if (isLoading) {
+  if (isLoading && !leaderboardData) {
     return <LeaderboardSkeleton />;
   }
 
@@ -245,7 +258,7 @@ export default function LeaderboardPage() {
               <div className="inline-flex items-center p-0.5 rounded-xl bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08]">
                 <button
                   type="button"
-                  onClick={() => setSortMode("points")}
+                  onClick={() => handleSortChange("points")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     sortMode === "points"
                       ? "bg-orange-500 text-white shadow-sm"
@@ -257,7 +270,7 @@ export default function LeaderboardPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSortMode("solved")}
+                  onClick={() => handleSortChange("solved")}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     sortMode === "solved"
                       ? "bg-orange-500 text-white shadow-sm"
@@ -275,7 +288,7 @@ export default function LeaderboardPage() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search coder..."
                   aria-label="Search coder"
                   className="h-8 w-36 sm:w-44 pl-8 pr-7 rounded-xl text-xs bg-muted/70 dark:bg-white/[0.04] border border-border/60 dark:border-white/[0.08] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-orange-500/60"
@@ -283,7 +296,7 @@ export default function LeaderboardPage() {
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => handleSearchChange("")}
                     aria-label="Clear search"
                     className="absolute right-2 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
@@ -310,7 +323,11 @@ export default function LeaderboardPage() {
 
           {/* Main Rankings Table Card */}
           <div className="max-w-4xl w-full mx-auto rounded-2xl border border-border dark:border-white/10 bg-card/90 dark:bg-[#141416]/90 backdrop-blur-md shadow-xl overflow-hidden">
-            <div className="overflow-x-auto w-full">
+            <div
+              className={`overflow-x-auto w-full transition-opacity duration-150 ${
+                isFetching ? "opacity-75" : "opacity-100"
+              }`}
+            >
               <Table>
                 <TableHeader className="bg-transparent border-b border-border dark:border-white/10">
                   <TableRow className="hover:bg-transparent border-0 [&_th]:h-11">
@@ -329,19 +346,21 @@ export default function LeaderboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredUsers.length === 0 ? (
+                  {users.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={4}
                         className="h-32 text-center text-muted-foreground"
                       >
-                        {users.length === 0
-                          ? "No rankings available."
-                          : "No coders match the current filter."}
+                        {debouncedSearch
+                          ? "No coders match your search."
+                          : "No rankings available."}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredUsers.map((user) => {
+                    users.map((user, idx) => {
+                      const displayRank =
+                        user.rank ?? currentPage * PAGE_SIZE + idx + 1;
                       const isCurrentUser =
                         currentUser?.username === user.username;
 
@@ -369,14 +388,14 @@ export default function LeaderboardPage() {
                               : "hover:bg-muted/40 dark:hover:bg-white/[0.03]"
                           }`}
                         >
-                          <TableCell className="pl-5 py-3.5">
+                          <TableCell className="pl-5 py-4">
                             <div className="inline-flex items-center gap-1.5">
-                              {user.rank <= 3 ? (
+                              {displayRank <= 3 ? (
                                 <Medal
                                   className={`w-4 h-4 shrink-0 ${
-                                    user.rank === 1
+                                    displayRank === 1
                                       ? "text-amber-400"
-                                      : user.rank === 2
+                                      : displayRank === 2
                                         ? "text-slate-400 dark:text-slate-300"
                                         : "text-amber-600 dark:text-amber-500"
                                   }`}
@@ -384,30 +403,30 @@ export default function LeaderboardPage() {
                               ) : null}
                               <span
                                 className={`text-sm sm:text-[15px] font-bold tabular-nums ${
-                                  user.rank === 1
+                                  displayRank === 1
                                     ? "text-amber-500 dark:text-amber-400"
-                                    : user.rank === 2
+                                    : displayRank === 2
                                       ? "text-slate-500 dark:text-slate-300"
-                                      : user.rank === 3
+                                      : displayRank === 3
                                         ? "text-amber-700 dark:text-amber-500"
                                         : "text-muted-foreground"
                                 }`}
                               >
-                                #{user.rank}
+                                #{displayRank}
                               </span>
                             </div>
                           </TableCell>
 
-                          <TableCell className="py-3.5">
-                            <div className="flex items-center gap-3 min-w-0">
+                          <TableCell className="py-4">
+                            <div className="flex items-center gap-3.5 min-w-0">
                               <Link
                                 to={`/profile/${user.username}`}
                                 className="shrink-0 transition-transform hover:scale-105"
                               >
                                 {RowAvatarFrame ? (
-                                  <div className="-m-2 pointer-events-none">
-                                    <RowAvatarFrame className="scale-[0.55] pointer-events-auto">
-                                      <Avatar className="h-16 w-16 !ring-0">
+                                  <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                                    <RowAvatarFrame className="scale-[0.52] origin-center shrink-0">
+                                      <Avatar className="w-full h-full !ring-0">
                                         <AvatarImage
                                           src={user.avatarUrl}
                                           alt={user.name}
@@ -419,15 +438,17 @@ export default function LeaderboardPage() {
                                     </RowAvatarFrame>
                                   </div>
                                 ) : (
-                                  <Avatar className="h-9 w-9 rounded-full ring-1 ring-border dark:ring-white/15">
-                                    <AvatarImage
-                                      src={user.avatarUrl}
-                                      alt={user.name}
-                                    />
-                                    <AvatarFallback className="rounded-full bg-muted text-foreground text-xs font-semibold">
-                                      {user.name?.charAt(0).toUpperCase()}
-                                    </AvatarFallback>
-                                  </Avatar>
+                                  <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                                    <Avatar className="h-9 w-9 rounded-full ring-1 ring-border dark:ring-white/15">
+                                      <AvatarImage
+                                        src={user.avatarUrl}
+                                        alt={user.name}
+                                      />
+                                      <AvatarFallback className="rounded-full bg-muted text-foreground text-xs font-semibold">
+                                        {user.name?.charAt(0).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  </div>
                                 )}
                               </Link>
 
@@ -451,17 +472,17 @@ export default function LeaderboardPage() {
                                   )}
                                 </div>
 
-                                <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-0.5 truncate">
+                                <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1 min-w-0">
                                   <Link
                                     to={`/profile/${user.username}`}
-                                    className="hover:text-foreground hover:underline truncate"
+                                    className="hover:text-foreground hover:underline truncate max-w-[140px] sm:max-w-[200px]"
                                   >
                                     @{user.username}
                                   </Link>
                                   <span className="text-[10px] text-muted-foreground/40 shrink-0">
                                     •
                                   </span>
-                                  <span className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">
+                                  <span className="font-semibold text-[10px] uppercase tracking-wider text-muted-foreground shrink-0">
                                     Lvl {getLevelInfo(user.points, user.level, user.levelXp).level}
                                   </span>
                                   {RowTitleComponent && (
@@ -469,7 +490,9 @@ export default function LeaderboardPage() {
                                       <span className="text-[10px] text-muted-foreground/40 shrink-0">
                                         •
                                       </span>
-                                      <RowTitleComponent className="scale-[0.60] origin-left -my-2.5" />
+                                      <div className="inline-flex items-center max-w-full [&>div>div>div]:px-2.5 [&>div>div>div]:py-0.5 [&>div>div>div]:gap-1 [&_svg]:w-3 [&_svg]:h-3 [&_span]:text-[10.5px]">
+                                        <RowTitleComponent />
+                                      </div>
                                     </>
                                   )}
                                 </div>
@@ -477,14 +500,14 @@ export default function LeaderboardPage() {
                             </div>
                           </TableCell>
 
-                          <TableCell className="py-3.5 text-right hidden sm:table-cell">
+                          <TableCell className="py-4 text-right hidden sm:table-cell">
                             <span className="inline-flex items-center justify-end gap-1.5 text-xs font-medium text-muted-foreground tabular-nums">
                               <CheckCircle2 className="w-3.5 h-3.5 opacity-65" />
                               {user.totalProblemsolved || 0} solved
                             </span>
                           </TableCell>
 
-                          <TableCell className="py-3.5 text-right pr-6">
+                          <TableCell className="py-4 text-right pr-6">
                             <span className="inline-flex items-center justify-end gap-1.5 font-bold text-sm text-foreground tabular-nums">
                               <Sparkles className="w-3.5 h-3.5 text-orange-500 dark:text-orange-400" />
                               {(user.points || 0).toLocaleString()}
@@ -497,6 +520,64 @@ export default function LeaderboardPage() {
                 </TableBody>
               </Table>
             </div>
+
+            {/* Pagination Footer (10 per page) */}
+            {totalElements > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-border/60 dark:border-white/[0.08] bg-muted/20 dark:bg-white/[0.02]">
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Showing{" "}
+                  <span className="font-semibold text-foreground">
+                    {startEntry}–{endEntry}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-semibold text-foreground">
+                    {totalElements}
+                  </span>{" "}
+                  coders
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={currentPage === 0}
+                    onClick={() => setPage((p) => Math.max(0, p - 1))}
+                    aria-label="Previous page"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium border border-border dark:border-white/10 bg-background/70 dark:bg-white/[0.03] text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Prev</span>
+                  </button>
+
+                  {visiblePageNumbers.map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setPage(pageNum)}
+                      className={`h-8 min-w-8 px-2 rounded-lg text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                        pageNum === currentPage
+                          ? "bg-orange-500 text-white shadow-xs"
+                          : "border border-border dark:border-white/10 bg-background/70 dark:bg-white/[0.03] text-muted-foreground hover:text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {pageNum + 1}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    disabled={currentPage + 1 >= totalPages}
+                    onClick={() =>
+                      setPage((p) => Math.min(totalPages - 1, p + 1))
+                    }
+                    aria-label="Next page"
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-medium border border-border dark:border-white/10 bg-background/70 dark:bg-white/[0.03] text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
