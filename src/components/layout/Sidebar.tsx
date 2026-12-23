@@ -6,6 +6,7 @@ import {
   Code2,
   Crown,
   FileText,
+  Gauge,
   Home,
   Info,
   Layers,
@@ -51,17 +52,17 @@ const NAV_SECTIONS: NavSection[] = [
       },
     ],
   },
-  // {
-  //   title: "Mini Games",
-  //   items: [
-  //     {
-  //       label: "Arcade Hub",
-  //       to: "/games",
-  //       icon: Gamepad2,
-  //       matchPrefix: ["/games"],
-  //     },
-  //   ],
-  // },
+  {
+    title: "Code Speed",
+    items: [
+      {
+        label: "Code Speed",
+        to: "/code-speed",
+        icon: Gauge,
+        matchPrefix: ["/code-speed"],
+      },
+    ],
+  },
   {
     title: "Rewards",
     items: [

@@ -1,9 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createSubscription, verifyPayment } from "@/services/paymentApi";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createOrder,
+  getPaymentStatus,
+  verifyPayment,
+} from "@/services/paymentApi";
+import { isAuthenticated } from "@/utils/isAuthenticated";
 
-export const useCreateSubscription = () => {
+export const useCreateOrder = () => {
   return useMutation({
-    mutationFn: createSubscription,
+    mutationFn: createOrder,
   });
 };
 
@@ -13,8 +18,21 @@ export const useVerifyPayment = () => {
   return useMutation({
     mutationFn: verifyPayment,
     onSuccess: () => {
-      // Invalidate relevant queries like profile to fetch updated subscription status
-      queryClient.invalidateQueries({ queryKey: ["headerProfile"] });
+      queryClient.invalidateQueries({ queryKey: ["header-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["profile"] });
+      queryClient.invalidateQueries({ queryKey: ["payment-status"] });
+      queryClient.invalidateQueries({ queryKey: ["bytePassClaims"] });
+      queryClient.invalidateQueries({ queryKey: ["myRewards"] });
+      queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
     },
+  });
+};
+
+export const usePaymentStatus = () => {
+  return useQuery({
+    queryKey: ["payment-status"],
+    queryFn: getPaymentStatus,
+    enabled: isAuthenticated(),
+    retry: false,
   });
 };

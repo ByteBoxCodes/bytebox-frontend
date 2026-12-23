@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
@@ -6,78 +7,160 @@ import {
   Gift,
   Loader2,
   Rocket,
+  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import Footer from "@/components/layout/Footer";
-import { useCreateSubscription, useVerifyPayment } from "@/hooks/usePaymentHooks";
+import {
+  useCreateOrder,
+  usePaymentStatus,
+  useVerifyPayment,
+} from "@/hooks/usePaymentHooks";
+import { useGetHeaderProfile } from "@/hooks/useGetHeaderProfile";
 import { isAuthenticated } from "@/utils/isAuthenticated";
 import { useIsPremium } from "@/hooks/useIsPremium";
 
+interface RazorpayOrderResponse {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayCheckoutOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  order_id: string;
+  name: string;
+  description: string;
+  prefill?: {
+    name?: string;
+    email?: string;
+  };
+  notes?: Record<string, string>;
+  handler: (response: RazorpayOrderResponse) => void | Promise<void>;
+  modal?: {
+    ondismiss?: () => void;
+  };
+  theme?: {
+    color?: string;
+  };
+}
+
 export default function PricingPage() {
   const navigate = useNavigate();
-  const { mutateAsync: createSub, isPending: isCreating } = useCreateSubscription();
+  const isAuth = isAuthenticated();
+  const { data: profileData } = useGetHeaderProfile();
+  const currentUser = isAuth ? (profileData?.data ?? profileData) : null;
+
+  const { mutateAsync: createOrder, isPending: isCreating } = useCreateOrder();
   const { mutateAsync: verifyPay, isPending: isVerifying } = useVerifyPayment();
-  const isPremiumUser = useIsPremium();
-  const isLoading = isCreating || isVerifying;
+  const { data: paymentStatus } = usePaymentStatus();
+  const isPremiumFromProfile = useIsPremium();
+
+  const isPremiumUser = Boolean(
+    isPremiumFromProfile || paymentStatus?.isPremium,
+  );
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const isLoading = isCreating || isVerifying || isCheckoutOpen;
 
   const handleUpgrade = async () => {
-    if (!isAuthenticated()) {
-      toast.info("Please login to upgrade to PRO");
+    if (!isAuth) {
+      toast.info("Please login to upgrade to Lifetime PRO");
       navigate("/login");
       return;
     }
 
-    try {
-      const data = await createSub();
+    if (isPremiumUser) {
+      toast.info("Your Lifetime PRO membership is already active.");
+      return;
+    }
 
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        subscription_id: data.subscriptionId,
+    try {
+      const orderData = await createOrder();
+      const checkoutKey =
+        orderData.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID;
+
+      if (!checkoutKey) {
+        toast.error("Razorpay key is not configured.");
+        return;
+      }
+
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay?: new (opts: RazorpayCheckoutOptions) => {
+            on: (
+              event: string,
+              cb: (res: { error?: { description?: string } }) => void,
+            ) => void;
+            open: () => void;
+          };
+        }
+      ).Razorpay;
+
+      if (!RazorpayCtor) {
+        toast.error("Razorpay Checkout failed to load. Please refresh and try again.");
+        return;
+      }
+
+      const options: RazorpayCheckoutOptions = {
+        key: checkoutKey,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        order_id: orderData.orderId,
         name: "ByteBox Codes",
-        description: "PRO Lifetime Membership",
-        handler: async function (response: {
-          razorpay_payment_id: string;
-          razorpay_subscription_id: string;
-          razorpay_signature: string;
-        }) {
+        description: "PRO Lifetime Membership (One-Time)",
+        prefill: {
+          name: currentUser?.name || undefined,
+          email: currentUser?.email || undefined,
+        },
+        notes: {
+          planType: orderData.planType || "LIFETIME",
+        },
+        handler: async function (response: RazorpayOrderResponse) {
+          setIsCheckoutOpen(false);
           try {
             await verifyPay({
+              razorpayOrderId: response.razorpay_order_id,
               razorpayPaymentId: response.razorpay_payment_id,
-              razorpaySubscriptionId: response.razorpay_subscription_id,
               razorpaySignature: response.razorpay_signature,
             });
-            toast.success("PRO Lifetime activated! Welcome to ByteBox PRO.");
+            toast.success("Lifetime PRO activated! Welcome to ByteBox PRO.");
             navigate("/byte-pass");
-          } catch {
-            toast.error("Payment verification failed. Please contact support.");
+          } catch (error: unknown) {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(
+              err.response?.data?.message ||
+                "Payment verification failed. Please contact support.",
+            );
           }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsCheckoutOpen(false);
+          },
         },
         theme: {
           color: "#f97316",
         },
       };
 
-      const RazorpayCtor = (
-        window as unknown as {
-          Razorpay: new (opts: typeof options) => {
-            on: (
-              event: string,
-              cb: (res: { error: { description: string } }) => void,
-            ) => void;
-            open: () => void;
-          };
-        }
-      ).Razorpay;
       const rzp = new RazorpayCtor(options);
       rzp.on("payment.failed", function (response) {
+        setIsCheckoutOpen(false);
         toast.error("Payment failed", {
-          description: response.error.description,
+          description:
+            response.error?.description ||
+            "Your payment could not be completed. No charge was applied.",
         });
       });
+
+      setIsCheckoutOpen(true);
       rzp.open();
     } catch (error: unknown) {
+      setIsCheckoutOpen(false);
       const err = error as { response?: { data?: { message?: string } } };
       toast.error(
         err.response?.data?.message || "Failed to initiate secure checkout",
@@ -163,7 +246,7 @@ export default function PricingPage() {
                 PRO
               </h2>
               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/30 text-orange-500">
-                Lifetime
+                {isPremiumUser ? "Active • Lifetime" : "Lifetime"}
               </span>
             </div>
 
@@ -172,7 +255,7 @@ export default function PricingPage() {
                 ₹99
               </span>
               <span className="text-xs font-semibold text-muted-foreground">
-                / lifetime
+                / one-time lifetime
               </span>
             </div>
 
@@ -225,26 +308,46 @@ export default function PricingPage() {
             </ul>
 
             <div className="space-y-2 mt-auto">
-              <button
-                type="button"
-                onClick={handleUpgrade}
-                disabled={isLoading || isPremiumUser}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-linear-to-r from-amber-500 to-orange-500 hover:opacity-95 transition-opacity shadow-sm cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Processing...
-                  </>
-                ) : isPremiumUser ? (
-                  "PRO Lifetime Active"
-                ) : (
-                  "Get Lifetime PRO — ₹99"
-                )}
-              </button>
+              {isPremiumUser ? (
+                <div className="space-y-2">
+                  <div className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/12 border border-emerald-500/30">
+                    <ShieldCheck className="w-4 h-4" />
+                    Lifetime PRO Active
+                  </div>
+                  {paymentStatus?.activePaymentId && (
+                    <p className="text-center text-[11px] font-mono text-muted-foreground truncate">
+                      Payment ID: {paymentStatus.activePaymentId}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleUpgrade}
+                  disabled={isLoading}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-linear-to-r from-amber-500 to-orange-500 hover:opacity-95 transition-opacity shadow-sm cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
+                >
+                  {isCreating ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Creating Order...
+                    </>
+                  ) : isVerifying ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Verifying Payment...
+                    </>
+                  ) : isCheckoutOpen ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Complete Checkout...
+                    </>
+                  ) : (
+                    "Buy Lifetime PRO — ₹99"
+                  )}
+                </button>
+              )}
               <p className="text-center text-[11px] font-medium text-muted-foreground">
                 {isPremiumUser
-                  ? "Your lifetime PRO access is active."
-                  : "One-time payment. No recurring charges."}
+                  ? "Permanent lifetime access — no renewals or recurring fees."
+                  : "One-time Razorpay checkout. No recurring charges."}
               </p>
             </div>
           </div>

@@ -19,6 +19,7 @@ import RewardsPage from "@/pages/RewardsPage";
 import BytePassPage from "@/pages/BytePassPage";
 import ShopPage from "@/pages/ShopPage";
 import MiniGamesPage from "@/pages/MiniGamesPage";
+import CodeSpeedPage from "@/pages/CodeSpeedPage";
 import PricingPage from "@/pages/PricingPage";
 
 export const router = createBrowserRouter([
@@ -113,6 +114,10 @@ export const router = createBrowserRouter([
       {
         path: "/games/:gameId",
         element: <MiniGamesPage />,
+      },
+      {
+        path: "/code-speed",
+        element: <CodeSpeedPage />,
       },
       {
         path: "/pricing",
