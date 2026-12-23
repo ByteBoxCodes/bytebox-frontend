@@ -17,6 +17,7 @@ export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
     const [showVerificationModal, setShowVerificationModal] = useState(false);
     const [showForgotModal, setShowForgotModal] = useState(false);
+    const [isOAuthPending, setIsOAuthPending] = useState(false);
 
     const { mutate, isPending } = useLoginUser((message) => {
         if (message.toLowerCase().includes("not verified") || message.toLowerCase().includes("unverified")) {
@@ -31,6 +32,8 @@ export default function Login() {
         mutate({ email, password });
     };
 
+    const isFormLocked = isPending || isOAuthPending;
+
     return (
         <div className="w-full space-y-6">
             {/* Header */}
@@ -44,7 +47,11 @@ export default function Login() {
             </div>
 
             {/* Google button */}
-            <GoogleLoginAuth />
+            <GoogleLoginAuth
+                mode="login"
+                disabled={isPending}
+                onPendingChange={setIsOAuthPending}
+            />
 
             {/* Divider */}
             <div className="relative">
@@ -61,7 +68,12 @@ export default function Login() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form
+                onSubmit={handleLogin}
+                className={`space-y-4 transition-opacity duration-200 ${
+                    isOAuthPending ? "opacity-55 pointer-events-none" : ""
+                }`}
+            >
 
                 {/* Email */}
                 <div className="space-y-1.5">
@@ -78,6 +90,7 @@ export default function Login() {
                             type="email"
                             placeholder="you@example.com"
                             required
+                            disabled={isFormLocked}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="h-11 rounded-xl pl-9
@@ -113,6 +126,7 @@ export default function Login() {
                             placeholder="your password"
                             type={showPassword ? "text" : "password"}
                             required
+                            disabled={isFormLocked}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="h-11 rounded-xl pl-9 pr-10
@@ -140,7 +154,7 @@ export default function Login() {
                 {/* Submit */}
                 <Button
                     type="submit"
-                    disabled={isPending}
+                    disabled={isFormLocked}
                     className="w-full h-11 rounded-xl font-semibold mt-2 transition-colors
                                bg-(--btn-primary-bg) text-(--btn-primary-text) hover:bg-(--btn-primary-hover)
                                dark:bg-(--dk-btn-bg) dark:text-(--dk-btn-text) dark:hover:bg-(--dk-btn-hover)"

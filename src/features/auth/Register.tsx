@@ -19,10 +19,12 @@ export default function Register() {
     const [showVerificationModal, setShowVerificationModal] = useState(false);
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [isOver13, setIsOver13] = useState(false);
+    const [isOAuthPending, setIsOAuthPending] = useState(false);
 
     const { mutate, isPending } = useRegisterUser(() => {
         setShowVerificationModal(true);
     });
+    const isFormLocked = isPending || isOAuthPending;
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -42,7 +44,11 @@ export default function Register() {
             </div>
 
             {/* Google button */}
-            <GoogleLoginAuth />
+            <GoogleLoginAuth
+                mode="signup"
+                disabled={isPending}
+                onPendingChange={setIsOAuthPending}
+            />
 
 
             {/* Divider */}
@@ -60,7 +66,12 @@ export default function Register() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleRegister} className="space-y-3">
+            <form
+                onSubmit={handleRegister}
+                className={`space-y-3 transition-opacity duration-200 ${
+                    isOAuthPending ? "opacity-55 pointer-events-none" : ""
+                }`}
+            >
 
                 {/* Full Name */}
                 <div className="space-y-1.5">
@@ -77,6 +88,7 @@ export default function Register() {
                             type="text"
                             placeholder="John Doe"
                             required
+                            disabled={isFormLocked}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             className="h-11 rounded-xl pl-9
@@ -103,6 +115,7 @@ export default function Register() {
                             type="text"
                             placeholder="johndoe"
                             required
+                            disabled={isFormLocked}
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             className="h-11 rounded-xl pl-9
@@ -129,6 +142,7 @@ export default function Register() {
                             type="email"
                             placeholder="you@example.com"
                             required
+                            disabled={isFormLocked}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             className="h-11 rounded-xl pl-9
@@ -155,6 +169,7 @@ export default function Register() {
                             type={showPassword ? "text" : "password"}
                             placeholder="Min. 8 characters"
                             required
+                            disabled={isFormLocked}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className="h-11 rounded-xl pl-9 pr-10
@@ -223,7 +238,7 @@ export default function Register() {
                 {/* Submit */}
                 <Button
                     type="submit"
-                    disabled={isPending || !acceptedTerms || !isOver13}
+                    disabled={isFormLocked || !acceptedTerms || !isOver13}
                     className="w-full h-11 rounded-xl font-semibold mt-1 transition-colors
                                bg-(--btn-primary-bg) text-(--btn-primary-text) hover:bg-(--btn-primary-hover)
                                dark:bg-(--dk-btn-bg) dark:text-(--dk-btn-text) dark:hover:bg-(--dk-btn-hover)
