@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Loader2, MailWarning, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock, Loader2, MailWarning, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import type { AxiosError } from "axios";
@@ -20,9 +20,48 @@ interface VerificationModalProps {
     email: string;
 }
 
+const RESEND_COOLDOWN_MS = 2 * 60 * 1000;
+
+function getCooldownKey(email: string): string {
+    return `verify_resend_until:${email.trim().toLowerCase()}`;
+}
+
+function getRemainingSeconds(email: string): number {
+    if (!email) return 0;
+    const raw = localStorage.getItem(getCooldownKey(email));
+    if (!raw) return 0;
+    const until = Number(raw);
+    if (!Number.isFinite(until)) return 0;
+    const diff = Math.ceil((until - Date.now()) / 1000);
+    if (diff <= 0) {
+        localStorage.removeItem(getCooldownKey(email));
+        return 0;
+    }
+    return diff;
+}
+
+function formatCountdown(totalSeconds: number): string {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 export default function VerificationModal({ isOpen, setIsOpen, email }: VerificationModalProps) {
     const navigate = useNavigate();
     const [isResending, setIsResending] = useState(false);
+    const [cooldownSeconds, setCooldownSeconds] = useState(() => getRemainingSeconds(email));
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const syncRemaining = () => {
+            setCooldownSeconds(getRemainingSeconds(email));
+        };
+
+        syncRemaining();
+        const interval = window.setInterval(syncRemaining, 1000);
+        return () => window.clearInterval(interval);
+    }, [isOpen, email]);
 
     const handleClose = () => {
         navigate("/login");
@@ -30,10 +69,13 @@ export default function VerificationModal({ isOpen, setIsOpen, email }: Verifica
     };
 
     const handleResend = async () => {
-        if (!email || isResending) return;
+        if (!email || isResending || cooldownSeconds > 0) return;
         setIsResending(true);
         try {
             await resendVerificationEmail(email);
+            const until = Date.now() + RESEND_COOLDOWN_MS;
+            localStorage.setItem(getCooldownKey(email), String(until));
+            setCooldownSeconds(Math.ceil(RESEND_COOLDOWN_MS / 1000));
             toast.success("Verification email resent!", {
                 description: `Please check ${email} (including spam).`,
             });
@@ -46,6 +88,8 @@ export default function VerificationModal({ isOpen, setIsOpen, email }: Verifica
             setIsResending(false);
         }
     };
+
+    const isResendDisabled = isResending || !email || cooldownSeconds > 0;
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -82,14 +126,21 @@ export default function VerificationModal({ isOpen, setIsOpen, email }: Verifica
                     <Button
                         type="button"
                         variant="ghost"
-                        disabled={isResending || !email}
+                        disabled={isResendDisabled}
                         onClick={handleResend}
-                        className="w-full h-10 rounded-xl text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) dark:text-(--dk-text-muted) dark:hover:text-(--dk-text)"
+                        className="w-full h-10 rounded-xl text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) dark:text-(--dk-text-muted) dark:hover:text-(--dk-text) disabled:opacity-60"
                     >
                         {isResending ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                                 Resending...
+                            </>
+                        ) : cooldownSeconds > 0 ? (
+                            <>
+                                <Clock className="mr-2 h-3.5 w-3.5" />
+                                <span className="tabular-nums">
+                                    Resend available in {formatCountdown(cooldownSeconds)}
+                                </span>
                             </>
                         ) : (
                             <>
