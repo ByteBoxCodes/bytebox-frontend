@@ -16,6 +16,21 @@ export const useRegisterUser = (onSuccessCallback?: () => void) => {
       }
     },
     onError: (error: AxiosError<{ message?: string }>) => {
+      if (error.code === "ECONNABORTED") {
+        toast.error("Request timed out", {
+          description:
+            "The server took too long to respond. Please try again in a moment.",
+        });
+        return;
+      }
+
+      if (!error.response) {
+        toast.error("Network error", {
+          description: "Unable to reach the server. Please check your connection.",
+        });
+        return;
+      }
+
       toast.error(error.response?.data?.message || "Something went wrong");
     },
   });

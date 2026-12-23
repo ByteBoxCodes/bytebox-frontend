@@ -15,6 +15,11 @@ export const verifyEmail = async (token: string) => {
   return response.data;
 };
 
+export const resendVerificationEmail = async (email: string) => {
+  const response = await api.post("/users/resend-verification", { email });
+  return response.data;
+};
+
 export const forgotPassword = async (email: string) => {
   const response = await api.post("/users/forgot-password", { email });
   return response.data;

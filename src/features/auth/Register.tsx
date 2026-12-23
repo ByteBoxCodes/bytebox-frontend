@@ -28,7 +28,12 @@ export default function Register() {
 
     const handleRegister = async (e: React.FormEvent) => {
         e.preventDefault();
-        mutate({ name, username, email, password });
+        mutate({
+            name: name.trim(),
+            username: username.trim(),
+            email: email.trim(),
+            password,
+        });
     };
 
     return (
@@ -244,8 +249,14 @@ export default function Register() {
                                dark:bg-(--dk-btn-bg) dark:text-(--dk-btn-text) dark:hover:bg-(--dk-btn-hover)
                                disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Create Account
+                    {isPending ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating Account...
+                        </>
+                    ) : (
+                        "Create Account"
+                    )}
                 </Button>
             </form>
 
